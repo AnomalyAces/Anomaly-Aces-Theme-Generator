@@ -60,14 +60,14 @@ func export_theme_package(target_dir: String) -> void:
 	path_replacements[_owner.image_folder] = target_img_dir
 	path_replacements[_owner.fonts_folder] = target_font_dir
 	
-	# Copy metadata file if configured
+	# Copy metadata file if configured (prefer the theme's configured metadata_file over stale working fallback)
 	if _owner.metadata_file != "":
 		var meta_filename = _owner.metadata_file.get_file()
 		var source_meta_path = ""
-		if FileAccess.file_exists("res://addons/anomalyAcesThemeGenerator/working/Metadata".path_join(meta_filename)):
-			source_meta_path = "res://addons/anomalyAcesThemeGenerator/working/Metadata".path_join(meta_filename)
-		elif FileAccess.file_exists(_owner.metadata_file):
+		if FileAccess.file_exists(_owner.metadata_file):
 			source_meta_path = _owner.metadata_file
+		elif FileAccess.file_exists("res://addons/anomalyAcesThemeGenerator/working/Metadata".path_join(meta_filename)):
+			source_meta_path = "res://addons/anomalyAcesThemeGenerator/working/Metadata".path_join(meta_filename)
 			
 		if source_meta_path != "":
 			var target_meta_dir = target_dir.path_join("Metadata")
@@ -168,6 +168,11 @@ func export_theme_package(target_dir: String) -> void:
 						var new_icon_path = target_img_dir.path_join(icon_filename)
 						files_to_copy[source_icon_path] = new_icon_path
 						path_replacements[old_icon_path] = new_icon_path
+						# Also package any baked _Composited.png companion if present
+						if source_icon_path.ends_with(".svg"):
+							var comp_src = source_icon_path.get_base_dir().path_join(source_icon_path.get_file().get_basename() + "_Composited.png")
+							if FileAccess.file_exists(comp_src):
+								files_to_copy[comp_src] = target_img_dir.path_join(comp_src.get_file())
 
 	# Also scan fonts_folder directly to copy all font assets (woff2, ttf, otf) to target package
 	if DirAccess.dir_exists_absolute(_owner.fonts_folder):

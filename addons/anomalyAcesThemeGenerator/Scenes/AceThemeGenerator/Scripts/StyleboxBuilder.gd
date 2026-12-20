@@ -345,8 +345,24 @@ func _on_icon_save_path_selected(save_path: String, svg_key: String, dialog: Nod
 					
 	var entry = metadata.get(svg_key, {})
 	var effects = entry.get("effects", [])
-			
-	var img_tex = create_procedural_icon_texture(entry, effects, svg_key)
+	var svg_path = _owner.image_folder.path_join(svg_key)
+	var name_lower = svg_key.to_lower()
+	var is_slider_knob = "knob" in name_lower
+
+	var img_tex: ImageTexture = null
+	if not is_slider_knob and _owner._svg_utils.has_svg_filters(svg_path):
+		# Bake filtered SVG (with all multi-filter shadows & glows restored) to PNG and embed as ImageTexture
+		var comp_png = svg_path.get_base_dir().path_join(svg_path.get_file().get_basename() + "_Composited.png")
+		var needs_bake = not FileAccess.file_exists(comp_png) or FileAccess.get_modified_time(svg_path) > FileAccess.get_modified_time(comp_png)
+		if needs_bake:
+			_owner._svg_utils.bake_filtered_svg_to_png(svg_path, comp_png)
+		if FileAccess.file_exists(comp_png):
+			var img = Image.load_from_file(ProjectSettings.globalize_path(comp_png))
+			if img and not img.is_empty():
+				img_tex = ImageTexture.create_from_image(img)
+
+	if img_tex == null:
+		img_tex = create_procedural_icon_texture(entry, effects, svg_key)
 	if img_tex:
 		_owner._config.ensure_dir_exists(save_path.get_base_dir())
 		var err = ResourceSaver.save(img_tex, save_path)
@@ -414,17 +430,19 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 						is_icon_or_custom_shape = true
 						break
 
-	if not is_icon_or_custom_shape:
-		var svg_p = _owner.image_folder.path_join(svg_key)
-		if FileAccess.file_exists(svg_p):
-			var f = FileAccess.open(svg_p, FileAccess.READ)
-			if f:
-				var s_txt = f.get_as_text()
-				f.close()
-				var p_count = s_txt.count("<path")
-				var r_count = s_txt.count("<rect")
-				if (p_count > 0 and r_count > 0) or p_count > 1 or s_txt.contains("<polygon") or s_txt.contains("<clipPath"):
-					is_icon_or_custom_shape = true
+	var is_simple_rect_panel = false
+	var svg_p = _owner.image_folder.path_join(svg_key)
+	if not is_icon_or_custom_shape and FileAccess.file_exists(svg_p):
+		var f = FileAccess.open(svg_p, FileAccess.READ)
+		if f:
+			var s_txt = f.get_as_text()
+			f.close()
+			var p_count = s_txt.count("<path")
+			var r_count = s_txt.count("<rect")
+			if (p_count > 0 and r_count > 0) or p_count > 1 or s_txt.contains("<polygon") or s_txt.contains("<clipPath"):
+				is_icon_or_custom_shape = true
+			elif r_count == 1 and p_count == 0 and not s_txt.contains("<filter ") and (s_txt.contains("opacity=") or name_lower.contains("background") or name_lower.contains("panel") or name_lower.contains("card")):
+				is_simple_rect_panel = true
 
 	# Check if SVG has both a background container rectangle and vector icon graphics (Buttons only)
 	var has_bg_rect_and_icon = false
@@ -451,9 +469,9 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 			new_stylebox = _build_stylebox_flat(entry, shadow_effect, svg_key)
 			_extract_and_assign_button_icon(entry, svg_key, true)
 		else:
-			# Method B: Has Icon + No Glow or Custom Shape (Tabs, BackButton, etc.) -> StyleBoxTexture directly from SVG
+			# Method B: Has Icon + No Glow or Custom Shape (Tabs, BackButton, Title Stars, etc.) -> StyleBoxTexture directly from SVG/baked PNG
 			new_stylebox = _build_stylebox_texture(entry, svg_key)
-	elif shadow_effect != null or is_button_style:
+	elif shadow_effect != null or is_button_style or is_simple_rect_panel:
 		new_stylebox = _build_stylebox_flat(entry, shadow_effect, svg_key)
 	else:
 		new_stylebox = _build_stylebox_texture(entry, svg_key)
@@ -528,7 +546,8 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 	# Parse stroke color & border width directly from the SVG if available
 	# Ensures white lines (or custom strokes) are preserved and never covered by the glow
 	var stroke_color = neon_color
-	var border_width = 2
+	var has_explicit_stroke = false
+	var border_width = 2 if shadow_effect != null else 0
 	if svg_content != "":
 		var stroke_regex = RegEx.new()
 		stroke_regex.compile("stroke=\"([^\"]+)\"")
@@ -537,11 +556,13 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 			var s_val = stroke_match.get_string(1).strip_edges()
 			if s_val != "" and s_val.to_lower() != "none":
 				stroke_color = Color.from_string(s_val, neon_color)
+				has_explicit_stroke = true
+				border_width = 2
 				
 		var sw_regex = RegEx.new()
 		sw_regex.compile("stroke-width=\"([0-9.]+)")
 		var sw_match = sw_regex.search(svg_content)
-		if sw_match:
+		if sw_match and has_explicit_stroke:
 			border_width = int(round(float(sw_match.get_string(1))))
 			
 	# Border width & color
@@ -551,7 +572,7 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 	flat_sb.border_width_bottom = border_width
 	flat_sb.border_color = stroke_color
 	
-	# Background color from Figma fills or childFills:
+	# Background color from Figma fills or childFills (with SVG layer/group opacity preserved):
 	var fills = entry.get("fills", [])
 	if fills.is_empty():
 		fills = entry.get("childFills", [])
@@ -564,7 +585,19 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 		var fb = float(fill_col_dict.get("b", 0.0))
 		var fopacity = float(solid_fill.get("opacity", 1.0))
 		var fa = float(fill_col_dict.get("a", fopacity))
+		fa = _owner._svg_utils.extract_svg_opacity(svg_content, fa)
 		flat_sb.bg_color = Color(fr, fg, fb, fa)
+	elif svg_content != "" and svg_content.contains("<rect") and svg_content.contains("fill=\"#"):
+		# Fallback: extract fill color and layer/fill opacity directly from SVG <rect>
+		var rect_fill_regex = RegEx.new()
+		rect_fill_regex.compile("<rect[^>]+fill=\"(#[0-9a-fA-F]{3,8})\"")
+		var rf_match = rect_fill_regex.search(svg_content)
+		if rf_match:
+			var parsed_col = Color.from_string(rf_match.get_string(1), Color(0.08, 0.08, 0.1, 1.0))
+			parsed_col.a = _owner._svg_utils.extract_svg_opacity(svg_content, parsed_col.a)
+			flat_sb.bg_color = parsed_col
+		else:
+			flat_sb.bg_color = Color(0.08, 0.08, 0.1, 0.6)
 	elif svg_key.to_lower().contains("button"):
 		flat_sb.bg_color = Color(0, 0, 0, 0)
 		flat_sb.draw_center = false
@@ -665,13 +698,15 @@ func _build_stylebox_texture(entry: Dictionary, svg_key: String) -> StyleBoxText
 			var changed = (cleaned_svg != svg_text)
 			svg_text = cleaned_svg
 			
-			var has_existing_fill = (svg_text.contains("<rect") and svg_text.contains("fill=")) or (svg_text.contains("<path") and svg_text.contains("fill=") and not svg_text.contains("fill=\"none\""))
+			var existing_fill_regex = RegEx.new()
+			existing_fill_regex.compile("<(?:rect|path|circle|polygon)\\b[^>]*\\bfill=\"(?!none\")[^\"]+\"")
+			var has_existing_fill = existing_fill_regex.search(svg_text) != null
 			if solid_fill != null and not has_existing_fill and not svg_key.to_lower().contains("tab"):
 				var fill_col_dict = solid_fill.get("color", {})
 				var fr = float(fill_col_dict.get("r", 0.0))
 				var fg = float(fill_col_dict.get("g", 0.0))
 				var fb = float(fill_col_dict.get("b", 0.0))
-				var fill_opacity = float(solid_fill.get("opacity", 1.0))
+				var fill_opacity = _owner._svg_utils.extract_svg_opacity(svg_text, float(solid_fill.get("opacity", 1.0)))
 				var col = Color(fr, fg, fb)
 				var fill_color_hex = "#" + col.to_html(false)
 				# Try to parse corner radius (rx) from the SVG's remaining elements first, fallback to half height
@@ -736,17 +771,14 @@ func _build_stylebox_texture(entry: Dictionary, svg_key: String) -> StyleBoxText
 			chosen_path = p
 			break
 	
-	# If this shape has a DROP_SHADOW glow effect, bake and embed the ImageTexture directly into the .tres file (no external PNG dependency)
-	if shadow_effect != null:
-		if chosen_path == svg_path or not FileAccess.file_exists(chosen_path):
-			# Attempt on-the-fly bake using Python resvg if no composited PNG exists yet
-			var comp_png = svg_path.get_base_dir().path_join(svg_path.get_file().get_basename() + "_Composited.png")
-			var global_svg = ProjectSettings.globalize_path(svg_path)
-			var global_out = ProjectSettings.globalize_path(comp_png)
-			var py_script = "import resvg_py, sys, re\ns = open(sys.argv[1], encoding='utf-8').read()\nf_match = re.search(r'id=\"(filter[^\"]+)\"', s)\nif f_match: s = s.replace('<g >', f'<g filter=\"url(#{f_match.group(1)})\">').replace('<g>', f'<g filter=\"url(#{f_match.group(1)})\">')\nopen(sys.argv[2], 'wb').write(resvg_py.svg_to_bytes(svg_string=s))\n"
-			var output = []
-			var exit_code = OS.execute("python", ["-c", py_script, global_svg, global_out], output)
-			if exit_code == 0 and FileAccess.file_exists(comp_png):
+	# If this shape has a DROP_SHADOW glow or any SVG <filter> effects (drop shadow, inner shadow, color-dodge glow),
+	# bake with Inkscape/resvg and embed the ImageTexture directly into the .tres file (no external PNG dependency)
+	var svg_has_filters = _owner._svg_utils.has_svg_filters(svg_path)
+	if shadow_effect != null or svg_has_filters:
+		var comp_png = svg_path.get_base_dir().path_join(svg_path.get_file().get_basename() + "_Composited.png")
+		var needs_bake = chosen_path == svg_path or not FileAccess.file_exists(chosen_path) or svg_modified
+		if needs_bake:
+			if _owner._svg_utils.bake_filtered_svg_to_png(svg_path, comp_png):
 				chosen_path = comp_png
 		
 		# Load raster image and create in-memory ImageTexture so Godot embeds it as a sub-resource directly in the .tres
@@ -754,6 +786,10 @@ func _build_stylebox_texture(entry: Dictionary, svg_key: String) -> StyleBoxText
 			var img = Image.load_from_file(ProjectSettings.globalize_path(chosen_path))
 			if img and not img.is_empty():
 				tex_sb.texture = ImageTexture.create_from_image(img)
+				tex_w = float(img.get_width())
+				tex_h = float(img.get_height())
+				pad_x = max(0.0, (tex_w - design_w) / 2.0)
+				pad_y = max(0.0, (tex_h - design_h) / 2.0)
 	
 	# Fallback if texture not yet assigned (e.g. non-glowing shapes or SVG vector textures)
 	if tex_sb.texture == null:
