@@ -1,12 +1,205 @@
 [gd_scene format=3 uid="uid://bu7enomquk8vi"]
 
 [ext_resource type="Script" uid="uid://cwe3liqokj10v" path="res://addons/anomalyAcesThemeGenerator/Scenes/AceThemeGenerator/AceThemeGenerator.gd" id="1_theme_gen"]
-[ext_resource type="StyleBox" uid="uid://dk5e2ra6grwsp" path="res://addons/anomalyAcesThemeGenerator/working/ResourceFiles/disabled_button.tres" id="2_adaj5"]
-[ext_resource type="StyleBox" uid="uid://c6fkbbuoy4jfo" path="res://addons/anomalyAcesThemeGenerator/working/ResourceFiles/test_panel_stylebox.tres" id="3_0gx42"]
+[ext_resource type="StyleBox" uid="uid://6fw8q44in484" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_disabled.tres" id="2_r0pwu"]
+[ext_resource type="StyleBox" uid="uid://coxd0rhc4bxxb" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_hover.tres" id="3_j3hmw"]
+[ext_resource type="StyleBox" uid="uid://2uyidgmd5efh" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_pressed.tres" id="4_avn5t"]
+[ext_resource type="StyleBox" uid="uid://r27dqpi415mm" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_normal.tres" id="5_gr2x3"]
+[ext_resource type="StyleBox" uid="uid://ceepcav2wj5sj" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/beginning_stats_tab_disabled.tres" id="6_yvj75"]
+[ext_resource type="StyleBox" uid="uid://dtkexfy7iyb3f" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/beginning_stats_tab_hover.tres" id="7_tcub0"]
+[ext_resource type="StyleBox" uid="uid://bpjgb3e5pv073" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/beginning_stats_tab_selected.tres" id="8_rl535"]
+[ext_resource type="StyleBox" uid="uid://cj3eub2cf4l48" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/beginning_stats_tab_normal.tres" id="9_2q8tl"]
+[ext_resource type="StyleBox" uid="uid://b62wbdv1elkvl" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/disabled_button.tres" id="10_7gtr6"]
+[ext_resource type="StyleBox" uid="uid://oetpdppuq0mx" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hover_button.tres" id="11_01eab"]
+[ext_resource type="StyleBox" uid="uid://b446phraanxkh" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/pressed_button.tres" id="12_5io2a"]
+[ext_resource type="StyleBox" uid="uid://clfxnixc21p3g" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/normal_button.tres" id="13_d0kw0"]
+[ext_resource type="StyleBox" uid="uid://bumm4672qb8e4" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_hover.tres" id="14_pwg6a"]
+[ext_resource type="StyleBox" uid="uid://ykdj6gyvl0rv" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_pressed.tres" id="15_5xhbm"]
+[ext_resource type="StyleBox" uid="uid://ot2ruc8nfjky" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_normal.tres" id="16_feo3b"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_panel.tres" id="17_akktf"]
+[ext_resource type="StyleBox" uid="uid://q4jj1sglh7l0" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_disabled.tres" id="18_ktaec"]
+[ext_resource type="StyleBox" uid="uid://dydnxldbr6bjm" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_hover.tres" id="19_sk023"]
+[ext_resource type="StyleBox" uid="uid://dekd2crca8g6x" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_pressed.tres" id="20_w0wtc"]
+[ext_resource type="StyleBox" uid="uid://dc08vw8wn6cil" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_normal.tres" id="21_gqn2a"]
+[ext_resource type="StyleBox" uid="uid://c5sdf61ofqxb5" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/ending_stats_tab_disabled.tres" id="22_waxcf"]
+[ext_resource type="StyleBox" uid="uid://bc2xcesbcyi7v" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/ending_stats_tab_hovered.tres" id="23_3mtnu"]
+[ext_resource type="StyleBox" uid="uid://daa3imdra2bd1" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/ending_stats_tab_selected.tres" id="24_f5s40"]
+[ext_resource type="StyleBox" uid="uid://glm2y1151ev1" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/ending_stats_tab_unselected.tres" id="25_vbqx4"]
+[ext_resource type="StyleBox" uid="uid://hsb7wswqatc5" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_disabled.tres" id="26_4hjfy"]
+[ext_resource type="StyleBox" uid="uid://c744cxnqtre3l" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_hover.tres" id="27_ungls"]
+[ext_resource type="StyleBox" uid="uid://0gioljr2i14o" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_pressed.tres" id="28_770xh"]
+[ext_resource type="StyleBox" uid="uid://bt5kskepe2ksf" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_normal.tres" id="29_hrnkv"]
+[ext_resource type="Texture2D" uid="uid://bnysl56iwyvqv" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images/Group_Online_icon.svg" id="30_onwd4"]
+[ext_resource type="StyleBox" uid="uid://biqv4t5hlc5qy" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/group_online_hover.tres" id="31_ks1xn"]
+[ext_resource type="StyleBox" uid="uid://cnyki8fnnok7g" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/group_online_pressed.tres" id="32_gell0"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/group_online_normal.tres" id="33_4c6x5"]
+[ext_resource type="StyleBox" uid="uid://drcpn5q3c3yyn" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Slider_Bar_Fill_stylebox.tres" id="34_838hd"]
+[ext_resource type="StyleBox" uid="uid://btkukrv1y13gq" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Slider_Bar_stylebox.tres" id="35_6ljuv"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/green_grabber_icon.tres" id="36_de818"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/green_grabber_highlight_icon.tres" id="37_kynji"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/blue_grabber_icon.tres" id="38_igtx8"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/blue_grabber_highlight_icon.tres" id="39_4grrs"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/red_grabber_icon.tres" id="40_r0h8h"]
+[ext_resource type="Texture2D" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/red_grabber_highlight_icon.tres" id="41_083p7"]
+[ext_resource type="StyleBox" uid="uid://b1ykypl0wg51o" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_disabled.tres" id="42_ryfix"]
+[ext_resource type="StyleBox" uid="uid://cwukt247ogk7e" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_hover.tres" id="43_af57c"]
+[ext_resource type="StyleBox" uid="uid://ev4v8ttcg5ne" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_pressed.tres" id="44_cs2hx"]
+[ext_resource type="StyleBox" uid="uid://c5so420dbbcl4" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_normal.tres" id="45_32ycu"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/line_edit_focus.tres" id="46_pbqs3"]
+[ext_resource type="StyleBox" uid="uid://k06p8dlnpjqq" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/line_edit_normal.tres" id="47_bpf2r"]
+[ext_resource type="StyleBox" uid="uid://hnglesjisnlr" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/line_edit_disabled.tres" id="48_puhoc"]
+[ext_resource type="StyleBox" uid="uid://cw6mkrop5jhvq" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/line_edit_error_normal.tres" id="49_5l3ly"]
+[ext_resource type="FontVariation" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Fonts/Inter-400-normal.tres" id="50_bv7uj"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/test_panel_stylebox.tres" id="51_4ytfv"]
+[ext_resource type="Texture2D" uid="uid://cyqievp3fixft" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images/solo_challenge_icon.svg" id="52_hxpu2"]
+[ext_resource type="StyleBox" uid="uid://cnqpeq7gbt0x2" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_challenge_hover.tres" id="53_rvb8a"]
+[ext_resource type="StyleBox" uid="uid://by53sd5dold16" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_challenge_pressed.tres" id="54_ep1ju"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_challenge_normal.tres" id="55_olpmf"]
+[ext_resource type="Texture2D" uid="uid://byxo5ifcat12x" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images/Solo_Online_icon.svg" id="56_vfh1i"]
+[ext_resource type="StyleBox" uid="uid://b3imhwp6bfdgi" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_online_hover.tres" id="57_tiadv"]
+[ext_resource type="StyleBox" uid="uid://pjbvl8hy1e60" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_online_pressed.tres" id="58_xv6bt"]
+[ext_resource type="StyleBox" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_online_normal.tres" id="59_sgl0r"]
+[ext_resource type="StyleBox" uid="uid://beva800sqo0an" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Female_Pressed_stylebox.tres" id="60_hnyav"]
+[ext_resource type="StyleBox" uid="uid://cu2mpnn0s3i4a" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Female_Regular_stylebox.tres" id="61_o5sh6"]
+[ext_resource type="StyleBox" uid="uid://v4aepspnbhnx" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Male_Pressed_stylebox.tres" id="62_xrhif"]
+[ext_resource type="StyleBox" uid="uid://2eipsbpkl3k5" path="res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Male_Regular_stylebox.tres" id="63_v11x7"]
 
-[sub_resource type="Theme" id="Theme_adaj5"]
-Button/styles/disabled = ExtResource("2_adaj5")
-PanelContainer/styles/panel = ExtResource("3_0gx42")
+[sub_resource type="Theme" id="Theme_bfxm3"]
+BackButton/base_type = &"Button"
+BackButton/styles/disabled = ExtResource("2_r0pwu")
+BackButton/styles/hover = ExtResource("3_j3hmw")
+BackButton/styles/hover_pressed = ExtResource("4_avn5t")
+BackButton/styles/normal = ExtResource("5_gr2x3")
+BackButton/styles/pressed = ExtResource("4_avn5t")
+BeginningStatsTabBar/base_type = &"TabBar"
+BeginningStatsTabBar/constants/side_margin = 56
+BeginningStatsTabBar/constants/tab_separation = 20
+BeginningStatsTabBar/styles/tab_disabled = ExtResource("6_yvj75")
+BeginningStatsTabBar/styles/tab_hovered = ExtResource("7_tcub0")
+BeginningStatsTabBar/styles/tab_selected = ExtResource("8_rl535")
+BeginningStatsTabBar/styles/tab_unselected = ExtResource("9_2q8tl")
+Button/colors/icon_hover_color = Color(1, 1, 1, 1)
+Button/colors/icon_normal_color = Color(1, 1, 1, 1)
+Button/colors/icon_pressed_color = Color(1, 1, 1, 1)
+Button/styles/disabled = ExtResource("10_7gtr6")
+Button/styles/hover = ExtResource("11_01eab")
+Button/styles/hover_pressed = ExtResource("12_5io2a")
+Button/styles/normal = ExtResource("13_d0kw0")
+Button/styles/pressed = ExtResource("12_5io2a")
+ColorSelectionButton/base_type = &"Button"
+ColorSelectionButton/styles/hover = ExtResource("14_pwg6a")
+ColorSelectionButton/styles/hover_pressed = ExtResource("15_5xhbm")
+ColorSelectionButton/styles/normal = ExtResource("16_feo3b")
+ColorSelectionButton/styles/pressed = ExtResource("15_5xhbm")
+ColorSelectionPanel/base_type = &"Panel"
+ColorSelectionPanel/styles/panel = ExtResource("17_akktf")
+DecreaseButton/base_type = &"Button"
+DecreaseButton/styles/disabled = ExtResource("18_ktaec")
+DecreaseButton/styles/hover = ExtResource("19_sk023")
+DecreaseButton/styles/hover_pressed = ExtResource("20_w0wtc")
+DecreaseButton/styles/normal = ExtResource("21_gqn2a")
+DecreaseButton/styles/pressed = ExtResource("20_w0wtc")
+EndingStatsTabBar/base_type = &"TabBar"
+EndingStatsTabBar/constants/tab_separation = 20
+EndingStatsTabBar/styles/tab_disabled = ExtResource("22_waxcf")
+EndingStatsTabBar/styles/tab_hovered = ExtResource("23_3mtnu")
+EndingStatsTabBar/styles/tab_selected = ExtResource("24_f5s40")
+EndingStatsTabBar/styles/tab_unselected = ExtResource("25_vbqx4")
+ForwardButton/base_type = &"Button"
+ForwardButton/styles/disabled = ExtResource("26_4hjfy")
+ForwardButton/styles/hover = ExtResource("27_ungls")
+ForwardButton/styles/hover_pressed = ExtResource("28_770xh")
+ForwardButton/styles/normal = ExtResource("29_hrnkv")
+ForwardButton/styles/pressed = ExtResource("28_770xh")
+GenderToggleMaleButton/base_type = &"Button"
+GroupOnlineButton/base_type = &"Button"
+GroupOnlineButton/colors/icon_focus_color = Color(1, 1, 1, 1)
+GroupOnlineButton/colors/icon_hover_color = Color(1, 1, 1, 1)
+GroupOnlineButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+GroupOnlineButton/colors/icon_normal_color = Color(1, 1, 1, 1)
+GroupOnlineButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+GroupOnlineButton/icons/icon = ExtResource("30_onwd4")
+GroupOnlineButton/styles/hover = ExtResource("31_ks1xn")
+GroupOnlineButton/styles/hover_pressed = ExtResource("32_gell0")
+GroupOnlineButton/styles/normal = ExtResource("33_4c6x5")
+GroupOnlineButton/styles/pressed = ExtResource("32_gell0")
+HSlider/constants/center_grabber = 1
+HSlider/styles/grabber_area = ExtResource("34_838hd")
+HSlider/styles/grabber_area_highlight = ExtResource("34_838hd")
+HSlider/styles/slider = ExtResource("35_6ljuv")
+HSliderBGreen/base_type = &"HSlider"
+HSliderBGreen/colors/icon_focus_color = Color(1, 1, 1, 1)
+HSliderBGreen/colors/icon_hover_color = Color(1, 1, 1, 1)
+HSliderBGreen/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+HSliderBGreen/colors/icon_normal_color = Color(1, 1, 1, 1)
+HSliderBGreen/colors/icon_pressed_color = Color(1, 1, 1, 1)
+HSliderBGreen/icons/grabber = ExtResource("36_de818")
+HSliderBGreen/icons/grabber_highlight = ExtResource("37_kynji")
+HSliderBlue/base_type = &"HSlider"
+HSliderBlue/colors/icon_focus_color = Color(1, 1, 1, 1)
+HSliderBlue/colors/icon_hover_color = Color(1, 1, 1, 1)
+HSliderBlue/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+HSliderBlue/colors/icon_normal_color = Color(1, 1, 1, 1)
+HSliderBlue/colors/icon_pressed_color = Color(1, 1, 1, 1)
+HSliderBlue/icons/grabber = ExtResource("38_igtx8")
+HSliderBlue/icons/grabber_highlight = ExtResource("39_4grrs")
+HSliderRed/base_type = &"HSlider"
+HSliderRed/colors/icon_focus_color = Color(1, 1, 1, 1)
+HSliderRed/colors/icon_hover_color = Color(1, 1, 1, 1)
+HSliderRed/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+HSliderRed/colors/icon_normal_color = Color(1, 1, 1, 1)
+HSliderRed/colors/icon_pressed_color = Color(1, 1, 1, 1)
+HSliderRed/constants/center_grabber = 1
+HSliderRed/icons/grabber = ExtResource("40_r0h8h")
+HSliderRed/icons/grabber_highlight = ExtResource("41_083p7")
+IncreaseButton/base_type = &"Button"
+IncreaseButton/styles/disabled = ExtResource("42_ryfix")
+IncreaseButton/styles/hover = ExtResource("43_af57c")
+IncreaseButton/styles/hover_pressed = ExtResource("44_cs2hx")
+IncreaseButton/styles/normal = ExtResource("45_32ycu")
+IncreaseButton/styles/pressed = ExtResource("44_cs2hx")
+LineEdit/styles/focus = ExtResource("46_pbqs3")
+LineEdit/styles/normal = ExtResource("47_bpf2r")
+LineEdit/styles/read_only = ExtResource("48_puhoc")
+LineEditError/base_type = &"LineEdit"
+LineEditError/styles/normal = ExtResource("49_5l3ly")
+LineEditErrorLabel/base_type = &"Label"
+LineEditErrorLabel/colors/font_color = Color(1, 0.23137255, 0.1882353, 1)
+LineEditErrorLabel/font_sizes/font_size = 26
+LineEditErrorLabel/fonts/font = ExtResource("50_bv7uj")
+PanelContainer/styles/panel = ExtResource("51_4ytfv")
+SoloChallengeButton/base_type = &"Button"
+SoloChallengeButton/colors/icon_focus_color = Color(1, 1, 1, 1)
+SoloChallengeButton/colors/icon_hover_color = Color(1, 1, 1, 1)
+SoloChallengeButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+SoloChallengeButton/colors/icon_normal_color = Color(1, 1, 1, 1)
+SoloChallengeButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+SoloChallengeButton/icons/icon = ExtResource("52_hxpu2")
+SoloChallengeButton/styles/hover = ExtResource("53_rvb8a")
+SoloChallengeButton/styles/hover_pressed = ExtResource("54_ep1ju")
+SoloChallengeButton/styles/normal = ExtResource("55_olpmf")
+SoloChallengeButton/styles/pressed = ExtResource("54_ep1ju")
+SoloOnlineButton/base_type = &"Button"
+SoloOnlineButton/colors/icon_focus_color = Color(1, 1, 1, 1)
+SoloOnlineButton/colors/icon_hover_color = Color(1, 1, 1, 1)
+SoloOnlineButton/colors/icon_hover_pressed_color = Color(1, 1, 1, 1)
+SoloOnlineButton/colors/icon_normal_color = Color(1, 1, 1, 1)
+SoloOnlineButton/colors/icon_pressed_color = Color(1, 1, 1, 1)
+SoloOnlineButton/icons/icon = ExtResource("56_vfh1i")
+SoloOnlineButton/styles/hover = ExtResource("57_tiadv")
+SoloOnlineButton/styles/hover_pressed = ExtResource("58_xv6bt")
+SoloOnlineButton/styles/normal = ExtResource("59_sgl0r")
+SoloOnlineButton/styles/pressed = ExtResource("58_xv6bt")
+ToggleGenderFemaleButton/base_type = &"Button"
+ToggleGenderFemaleButton/styles/hover = ExtResource("60_hnyav")
+ToggleGenderFemaleButton/styles/hover_pressed = ExtResource("60_hnyav")
+ToggleGenderFemaleButton/styles/normal = ExtResource("61_o5sh6")
+ToggleGenderFemaleButton/styles/pressed = ExtResource("60_hnyav")
+ToggleGenderMaleButton/base_type = &"Button"
+ToggleGenderMaleButton/styles/hover = ExtResource("62_xrhif")
+ToggleGenderMaleButton/styles/hover_pressed = ExtResource("62_xrhif")
+ToggleGenderMaleButton/styles/normal = ExtResource("63_v11x7")
+ToggleGenderMaleButton/styles/pressed = ExtResource("62_xrhif")
 
 [node name="AceThemeGenerator" type="Control" unique_id=342791316]
 layout_mode = 3
@@ -41,7 +234,7 @@ theme_override_constants/separation = 15
 
 [node name="TitleLabel" type="Label" parent="MainPanel/HSplit/LeftScroll/LeftBox" unique_id=1276942304]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 45
 text = "Anomaly Aces Theme Generator"
 
 [node name="SettingsPanel" type="PanelContainer" parent="MainPanel/HSplit/LeftScroll/LeftBox" unique_id=52220792]
@@ -56,7 +249,7 @@ theme_override_constants/separation = 8
 [node name="SettingsHeaderBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/SettingsPanel/SettingsVBox" unique_id=494290401]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 31
 toggle_mode = true
 button_pressed = true
 text = "▼ Export Settings"
@@ -83,7 +276,7 @@ text = "Images Folder:"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "res://addons/anomalyAcesThemeGenerator/working/Images"
+text = "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images"
 placeholder_text = "res://..."
 
 [node name="ImagesBrowseBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/SettingsPanel/SettingsVBox/SettingsContent/SettingsGrid" unique_id=916333875]
@@ -99,7 +292,7 @@ text = "Fonts Folder:"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "res://addons/anomalyAcesThemeGenerator/working/Fonts"
+text = "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Fonts"
 placeholder_text = "res://..."
 
 [node name="FontsBrowseBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/SettingsPanel/SettingsVBox/SettingsContent/SettingsGrid" unique_id=1922122768]
@@ -115,7 +308,7 @@ text = "Metadata File:"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "res://addons/anomalyAcesThemeGenerator/working/Metadata/metadata.json"
+text = "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Metadata/metadata.json"
 placeholder_text = "res://..."
 
 [node name="MetadataBrowseBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/SettingsPanel/SettingsVBox/SettingsContent/SettingsGrid" unique_id=690043494]
@@ -131,7 +324,7 @@ text = "Output Theme File:"
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_horizontal = 3
-text = "res://addons/anomalyAcesThemeGenerator/working/Themes/theme.tres"
+text = "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/CoTO.tres"
 placeholder_text = "res://..."
 
 [node name="OutputBrowseBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/SettingsPanel/SettingsVBox/SettingsContent/SettingsGrid" unique_id=423829876]
@@ -151,7 +344,7 @@ theme_override_constants/separation = 8
 [node name="PartsBuilderHeaderBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/PartsBuilderPanel/VBox" unique_id=251194946]
 unique_name_in_owner = true
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 31
 toggle_mode = true
 button_pressed = true
 text = "▼ Theme Parts Builder"
@@ -249,9 +442,9 @@ size_flags_horizontal = 3
 
 [node name="PartsButtonBox" type="GridContainer" parent="MainPanel/HSplit/LeftScroll/LeftBox/PartsBuilderPanel/VBox/PartsBuilderContent" unique_id=1555587863]
 layout_mode = 2
-columns = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
+columns = 2
 
 [node name="NewOverrideBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/PartsBuilderPanel/VBox/PartsBuilderContent/PartsButtonBox" unique_id=1980696425]
 unique_name_in_owner = true
@@ -283,7 +476,7 @@ text = "Configured Theme Overrides:"
 
 [node name="PartsTree" type="Tree" parent="MainPanel/HSplit/LeftScroll/LeftBox/PartsBuilderPanel/VBox/PartsBuilderContent" unique_id=1103935351]
 unique_name_in_owner = true
-custom_minimum_size = Vector2(0, 300)
+custom_minimum_size = Vector2(0, 337)
 layout_mode = 2
 size_flags_vertical = 3
 columns = 4
@@ -292,9 +485,9 @@ hide_root = true
 
 [node name="ActionBox" type="GridContainer" parent="MainPanel/HSplit/LeftScroll/LeftBox" unique_id=1294328254]
 layout_mode = 2
-columns = 2
 theme_override_constants/h_separation = 10
 theme_override_constants/v_separation = 10
+columns = 2
 
 [node name="ApplyPreviewBtn" type="Button" parent="MainPanel/HSplit/LeftScroll/LeftBox/ActionBox" unique_id=451977411]
 unique_name_in_owner = true
@@ -320,7 +513,7 @@ theme_override_constants/v_separation = 6
 [node name="PreviewHeader" type="Label" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=835492427]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 36
 text = "Live Theme Preview (Panel Container)"
 
 [node name="SettingsSizeBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=1276942306]
@@ -334,6 +527,16 @@ text = "Settings Size:"
 [node name="SettingsViewOption" type="OptionButton" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/SettingsSizeBox" unique_id=1276942308]
 unique_name_in_owner = true
 layout_mode = 2
+selected = 1
+item_count = 4
+popup/item_0/text = "20% Settings (80% Preview)"
+popup/item_0/id = 0
+popup/item_1/text = "50% Split"
+popup/item_1/id = 1
+popup/item_2/text = "80% Settings (20% Preview)"
+popup/item_2/id = 2
+popup/item_3/text = "100% Full Settings"
+popup/item_3/id = 3
 
 [node name="ScaleBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=1276942316]
 layout_mode = 2
@@ -345,17 +548,51 @@ text = "Scale:"
 
 [node name="PreviewScaleOption" type="OptionButton" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/ScaleBox" unique_id=1276942318]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(315, 0)
 layout_mode = 2
+selected = 5
+item_count = 16
+popup/item_0/text = "Match Window (3456×2001 - 54%)"
+popup/item_0/id = 0
+popup/item_1/text = "Match Screen (3456×2160 - 50%)"
+popup/item_1/id = 1
+popup/item_2/text = "1920×1080 (Base - 100%)"
+popup/item_2/id = 2
+popup/item_3/text = "3840×2160 (4K - 50%)"
+popup/item_3/id = 3
+popup/item_4/text = "2560×1440 (2K - 75%)"
+popup/item_4/id = 4
+popup/item_5/text = "1600×900 (900p - 120%)"
+popup/item_5/id = 5
+popup/item_6/text = "1366×768 (141%)"
+popup/item_6/id = 6
+popup/item_7/text = "1280×720 (720p - 150%)"
+popup/item_7/id = 7
+popup/item_8/text = "25% Scale"
+popup/item_8/id = 8
+popup/item_9/text = "50% Scale"
+popup/item_9/id = 9
+popup/item_10/text = "75% Scale"
+popup/item_10/id = 10
+popup/item_11/text = "100% Scale"
+popup/item_11/id = 11
+popup/item_12/text = "125% Scale"
+popup/item_12/id = 12
+popup/item_13/text = "150% Scale"
+popup/item_13/id = 13
+popup/item_14/text = "200% Scale"
+popup/item_14/id = 14
+popup/item_15/text = "Custom"
+popup/item_15/id = 15
 
 [node name="PreviewScaleSpin" type="SpinBox" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/ScaleBox" unique_id=1276942319]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 min_value = 10.0
 max_value = 500.0
-step = 1.0
-value = 100.0
+value = 120.0
 suffix = "%"
-custom_minimum_size = Vector2(80, 0)
 
 [node name="ColumnsBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=644650073]
 layout_mode = 2
@@ -370,7 +607,7 @@ unique_name_in_owner = true
 layout_mode = 2
 min_value = 1.0
 max_value = 6.0
-value = 5.0
+value = 6.0
 
 [node name="ItemWidthBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=644650080]
 layout_mode = 2
@@ -382,12 +619,10 @@ text = "Item Width:"
 
 [node name="PreviewItemWidthSpin" type="SpinBox" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/ItemWidthBox" unique_id=644650082]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-min_value = 0.0
 max_value = 2000.0
 step = 10.0
-value = 200.0
-custom_minimum_size = Vector2(80, 0)
 
 [node name="FontSizeBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=644650083]
 layout_mode = 2
@@ -399,11 +634,11 @@ text = "Font Size:"
 
 [node name="PreviewFontSizeSpin" type="SpinBox" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/FontSizeBox" unique_id=644650085]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
 min_value = 8.0
 max_value = 72.0
-value = 16.0
-custom_minimum_size = Vector2(80, 0)
+value = 22.0
 
 [node name="SeparationBox" type="HBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox" unique_id=644650086]
 layout_mode = 2
@@ -415,18 +650,17 @@ text = "Spacing:"
 
 [node name="PreviewSeparationSpin" type="SpinBox" parent="MainPanel/HSplit/RightPanel/PreviewHeaderBox/SeparationBox" unique_id=644650088]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(180, 0)
 layout_mode = 2
-min_value = 0.0
 max_value = 500.0
 step = 5.0
-value = 40.0
-custom_minimum_size = Vector2(80, 0)
+value = 20.0
 
 [node name="PreviewArea" type="PanelContainer" parent="MainPanel/HSplit/RightPanel" unique_id=1513521225]
 unique_name_in_owner = true
 layout_mode = 2
 size_flags_vertical = 3
-theme = SubResource("Theme_adaj5")
+theme = SubResource("Theme_bfxm3")
 
 [node name="PreviewVBox" type="VBoxContainer" parent="MainPanel/HSplit/RightPanel/PreviewArea" unique_id=123456789]
 layout_mode = 2
@@ -435,7 +669,7 @@ theme_override_constants/separation = 15
 [node name="PanelContainerLabel" type="Label" parent="MainPanel/HSplit/RightPanel/PreviewArea/PreviewVBox" unique_id=123456780]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 27
 text = "Panel Container"
 horizontal_alignment = 1
 
@@ -446,13 +680,17 @@ size_flags_vertical = 3
 
 [node name="PreviewScaleWrapper" type="Control" parent="MainPanel/HSplit/RightPanel/PreviewArea/PreviewVBox/PreviewScroll" unique_id=1330070235]
 unique_name_in_owner = true
+custom_minimum_size = Vector2(1764, 18069)
 layout_mode = 2
 size_flags_horizontal = 3
 size_flags_vertical = 3
 
 [node name="PreviewMargin" type="MarginContainer" parent="MainPanel/HSplit/RightPanel/PreviewArea/PreviewVBox/PreviewScroll/PreviewScaleWrapper" unique_id=123456781]
 unique_name_in_owner = true
-layout_mode = 2
+layout_mode = 0
+offset_right = 1470.0
+offset_bottom = 15057.0
+scale = Vector2(1.2, 1.2)
 size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/margin_left = 60
@@ -467,4 +705,3 @@ size_flags_horizontal = 3
 size_flags_vertical = 3
 theme_override_constants/h_separation = 15
 theme_override_constants/v_separation = 15
-columns = 5

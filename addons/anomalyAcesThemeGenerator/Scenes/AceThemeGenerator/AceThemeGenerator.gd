@@ -79,6 +79,7 @@ var preview_columns: int = 3
 var preview_item_width: int = 200
 var preview_font_size: int = 16
 var preview_separation: int = 40
+var preview_checkerboard: bool = false
 var preview_texts: Dictionary = {}
 var settings_split_ratio: float = 0.5
 var _target_select_meta = null
@@ -88,6 +89,8 @@ var _loading_from_tree: bool = false
 var status_bar: PanelContainer
 var status_label: Label
 var status_icon: Label
+var preview_checkerboard_check: CheckBox
+var preview_checkerboard_backdrop: TextureRect
 
 # Metadata stylebox builder controls (positioned right after Custom Name in Grid)
 var metadata_build_check: CheckBox
@@ -159,6 +162,7 @@ func _ready() -> void:
 func setup_ui() -> void:
 	print("AceThemeGenerator setup_ui() called.")
 	setup_status_bar()
+	setup_preview_checkerboard()
 	# Connect the Select button to show the Node Picker dialog
 	select_control_type_btn.pressed.connect(_on_select_control_type_pressed)
 
@@ -393,6 +397,67 @@ func _on_preview_separation_changed(value: float) -> void:
 	preview_separation = int(value)
 	_config.save_config()
 	_preview.apply_preview()
+
+func setup_preview_checkerboard() -> void:
+	if not preview_area:
+		return
+
+	var header_box = preview_area.get_parent().get_node_or_null("PreviewHeaderBox")
+	if header_box:
+		var old_check = header_box.get_node_or_null("CheckerboardCheck")
+		if old_check:
+			old_check.name = "CheckerboardCheck_Old"
+			old_check.queue_free()
+
+		preview_checkerboard_check = CheckBox.new()
+		preview_checkerboard_check.name = "CheckerboardCheck"
+		preview_checkerboard_check.text = "Transparency Grid"
+		preview_checkerboard_check.tooltip_text = "Show a checkerboard backdrop behind preview controls to inspect alpha transparency"
+		preview_checkerboard_check.button_pressed = preview_checkerboard
+		preview_checkerboard_check.toggled.connect(_on_preview_checkerboard_toggled)
+		header_box.add_child(preview_checkerboard_check)
+
+	var old_backdrop = preview_area.get_node_or_null("CheckerboardBackdrop")
+	if old_backdrop:
+		old_backdrop.name = "CheckerboardBackdrop_Old"
+		old_backdrop.queue_free()
+
+	var scale_factor = EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
+	var tile_px = max(12, int(round(14.0 * scale_factor)))
+	var img = Image.create(tile_px * 2, tile_px * 2, false, Image.FORMAT_RGBA8)
+	var col_dark = Color(0.157, 0.180, 0.212, 1.0) # #282E36
+	var col_light = Color(0.282, 0.322, 0.376, 1.0) # #485260
+	img.fill(col_dark)
+	img.fill_rect(Rect2i(tile_px, 0, tile_px, tile_px), col_light)
+	img.fill_rect(Rect2i(0, tile_px, tile_px, tile_px), col_light)
+	var checker_tex = ImageTexture.create_from_image(img)
+
+	preview_checkerboard_backdrop = TextureRect.new()
+	preview_checkerboard_backdrop.name = "CheckerboardBackdrop"
+	preview_checkerboard_backdrop.texture = checker_tex
+	preview_checkerboard_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview_checkerboard_backdrop.stretch_mode = TextureRect.STRETCH_TILE
+	preview_checkerboard_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_checkerboard_backdrop.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	preview_checkerboard_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_checkerboard_backdrop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_checkerboard_backdrop.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_checkerboard_backdrop.visible = preview_checkerboard
+
+	preview_area.add_child(preview_checkerboard_backdrop)
+	preview_area.move_child(preview_checkerboard_backdrop, 0)
+
+func sync_checkerboard_ui() -> void:
+	if preview_checkerboard_check and is_instance_valid(preview_checkerboard_check):
+		preview_checkerboard_check.set_pressed_no_signal(preview_checkerboard)
+	if preview_checkerboard_backdrop and is_instance_valid(preview_checkerboard_backdrop):
+		preview_checkerboard_backdrop.visible = preview_checkerboard
+
+func _on_preview_checkerboard_toggled(pressed: bool) -> void:
+	preview_checkerboard = pressed
+	if preview_checkerboard_backdrop and is_instance_valid(preview_checkerboard_backdrop):
+		preview_checkerboard_backdrop.visible = pressed
+	_config.save_config()
 
 func get_user_window_resolution() -> Vector2i:
 	if Engine.is_editor_hint():

@@ -410,10 +410,13 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 	var new_stylebox: StyleBox = null
 	
 	# Check if this is an icon, arrow, or toggle which must retain its texture shape
+	# Match whole word tokens (split on _, -, space, dot, and camelCase) so e.g. "back"
+	# matches "BackButton" / "back_arrow" without false-matching "Info_Background".
 	var is_icon_or_custom_shape = false
 	var name_lower = svg_key.to_lower()
+	var name_tokens = _extract_filename_tokens(svg_key)
 	for keyword in ["tab", "arrow", "knob", "toggle", "icon", "decrease", "increase", "slider", "subtract", "back", "left", "right", "solo", "challenge", "online", "avatar", "symbol", "card", "gender", "glyph"]:
-		if keyword in name_lower:
+		if name_tokens.has(keyword) or name_tokens.has(keyword + "s"):
 			is_icon_or_custom_shape = true
 			break
 			
@@ -494,6 +497,27 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 		printerr("Failed to save StyleBox resource: ", err)
 		if _owner.has_method("set_status"):
 			_owner.set_status("Failed to save StyleBox resource.", false)
+
+func _extract_filename_tokens(filename: String) -> PackedStringArray:
+	var base = filename.get_basename()
+	var tokens: PackedStringArray = []
+	var current = ""
+	for i in range(base.length()):
+		var ch = base[i]
+		if ch == "_" or ch == "-" or ch == " " or ch == ".":
+			if current != "":
+				tokens.append(current.to_lower())
+				current = ""
+		else:
+			if current != "" and ch == ch.to_upper() and ch != ch.to_lower():
+				var prev = current[current.length() - 1]
+				if prev == prev.to_lower() and prev != prev.to_upper():
+					tokens.append(current.to_lower())
+					current = ""
+			current += ch
+	if current != "":
+		tokens.append(current.to_lower())
+	return tokens
 
 func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: String) -> StyleBoxFlat:
 	# Build programmatically styled StyleBoxFlat

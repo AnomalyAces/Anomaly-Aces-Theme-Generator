@@ -3,6 +3,7 @@
 	"image_folder": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images",
 	"metadata_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Metadata/metadata.json",
 	"output_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/CoTO.tres",
+	"preview_checkerboard": true,
 	"preview_columns": 6,
 	"preview_font_size": 22,
 	"preview_item_width": 0,
@@ -57,6 +58,7 @@
 		"ToggleGenderMaleButton_normal": "",
 		"ToggleGenderMaleButton_pressed": ""
 	},
+	"settings_split_ratio": 0.5,
 	"theme_parts": {
 		"BackButton": {
 			"styleboxes": {
@@ -338,6 +340,14 @@
 				}
 			}
 		},
+		"InfoBackgroundPanelContainer": {
+			"styleboxes": {
+				"panel": {
+					"id": "info_background",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/info_background.tres"
+				}
+			}
+		},
 		"LineEdit": {
 			"styleboxes": {
 				"focus": {
@@ -462,6 +472,30 @@
 				}
 			}
 		},
+		"Title1StarPanel": {
+			"styleboxes": {
+				"panel": {
+					"id": "title_1-star",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/title_1_star.tres"
+				}
+			}
+		},
+		"Title2StarPanel": {
+			"styleboxes": {
+				"panel": {
+					"id": "title_2-star",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/title_2_star.tres"
+				}
+			}
+		},
+		"Title3StarPanel": {
+			"styleboxes": {
+				"panel": {
+					"id": "title_3-star_copy",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/title_3_star.tres"
+				}
+			}
+		},
 		"ToggleGenderFemaleButton": {
 			"styleboxes": {
 				"hover": {
@@ -509,10 +543,14 @@
 		"HSliderBlue": "HSlider",
 		"HSliderRed": "HSlider",
 		"IncreaseButton": "Button",
+		"InfoBackgroundPanelContainer": "PanelContainer",
 		"LineEditError": "LineEdit",
 		"LineEditErrorLabel": "Label",
 		"SoloChallengeButton": "Button",
 		"SoloOnlineButton": "Button",
+		"Title1StarPanel": "Panel",
+		"Title2StarPanel": "Panel",
+		"Title3StarPanel": "Panel",
 		"ToggleGenderFemaleButton": "Button",
 		"ToggleGenderMaleButton": "Button"
 	}
