@@ -145,16 +145,22 @@ func clean_svg_filters(file_path: String) -> void:
 					var new_tag = '<svg width="%d" height="%d" viewBox="0 0 %d %d"' % [full_dim, full_dim, full_dim, full_dim]
 					new_content = svg_tag_regex2.sub(new_content, new_tag)
 
-	# Normalize <g opacity="X" style="mix-blend-mode:..."><rect .../></g> so fill-opacity is explicit on <rect>
-	# and unsupported CSS mix-blend-mode is removed (preserves exact alpha in all SVG rasterizers & metadata parsing).
+	# Normalize <g opacity="X" style="mix-blend-mode:Y"><rect .../></g> so fill-opacity and blend mode are explicit on <rect>
+	# and unsupported CSS mix-blend-mode is removed (preserves exact alpha and multiply intent in StyleBoxFlat parsing).
 	var blend_group_regex = RegEx.new()
-	blend_group_regex.compile("<g\\s+opacity=\"([0-9.]+)\"\\s+style=\"mix-blend-mode:[^\"]+\"\\s*>\\s*(<rect[^>]+/>)\\s*</g>")
+	blend_group_regex.compile("<g\\s+opacity=\"([0-9.]+)\"\\s+style=\"mix-blend-mode:([^\"\\s;]+)[^\"]*\"\\s*>\\s*(<rect[^>]+/>)\\s*</g>")
 	var bg_match = blend_group_regex.search(new_content)
 	if bg_match:
 		var g_opacity = bg_match.get_string(1)
-		var inner_rect = bg_match.get_string(2)
+		var g_blend = bg_match.get_string(2).strip_edges().to_lower()
+		var inner_rect = bg_match.get_string(3)
+		var extra_attrs = ""
 		if not inner_rect.contains("fill-opacity="):
-			var updated_rect = inner_rect.replace("/>", ' fill-opacity="%s"/>' % g_opacity)
+			extra_attrs += ' fill-opacity="%s"' % g_opacity
+		if g_blend != "" and not inner_rect.contains("data-blend-mode="):
+			extra_attrs += ' data-blend-mode="%s"' % g_blend
+		if extra_attrs != "":
+			var updated_rect = inner_rect.replace("/>", extra_attrs + "/>")
 			new_content = new_content.replace(bg_match.get_string(0), updated_rect)
 					
 	if new_content != content:
@@ -173,6 +179,12 @@ func has_svg_filters(file_path: String) -> bool:
 	var content = file.get_as_text()
 	file.close()
 	return content.contains("<filter ")
+
+func has_multiply_blend_mode(svg_content: String) -> bool:
+	if svg_content == "":
+		return false
+	var lower = svg_content.to_lower()
+	return lower.contains("mix-blend-mode:multiply") or lower.contains("mix-blend-mode: multiply") or lower.contains('data-blend-mode="multiply"')
 
 func extract_svg_opacity(svg_content: String, metadata_fill_opacity: float = 1.0) -> float:
 	if svg_content == "":

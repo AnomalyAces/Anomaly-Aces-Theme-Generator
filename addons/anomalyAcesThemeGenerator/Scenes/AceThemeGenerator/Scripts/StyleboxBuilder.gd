@@ -444,7 +444,7 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 			var r_count = s_txt.count("<rect")
 			if (p_count > 0 and r_count > 0) or p_count > 1 or s_txt.contains("<polygon") or s_txt.contains("<clipPath"):
 				is_icon_or_custom_shape = true
-			elif r_count == 1 and p_count == 0 and not s_txt.contains("<filter ") and (s_txt.contains("opacity=") or name_lower.contains("background") or name_lower.contains("panel") or name_lower.contains("card")):
+			elif _is_simple_rounded_rect_or_pill_svg(s_txt):
 				is_simple_rect_panel = true
 
 	# Check if SVG has both a background container rectangle and vector icon graphics (Buttons only)
@@ -479,9 +479,16 @@ func _on_stylebox_save_path_selected(save_path: String, svg_key: String, dialog:
 	else:
 		new_stylebox = _build_stylebox_texture(entry, svg_key)
 		
-	# 4. Save stylebox resource
+	# 4. Preserve manual overrides (9-slice texture margins, expand margins, StyleBoxFlat conversion)
+	#    and existing [gd_resource uid="..."] header when overwriting an existing .tres
+	var existing_uid = _extract_header_uid(save_path)
+	new_stylebox = _preserve_existing_stylebox_overrides(save_path, new_stylebox)
+
+	# 5. Save stylebox resource
 	var err = ResourceSaver.save(new_stylebox, save_path)
 	if err == OK:
+		if existing_uid != "":
+			_apply_header_uid(save_path, existing_uid)
 		print("Successfully saved stylebox to: ", save_path)
 		if Engine.is_editor_hint():
 			EditorInterface.get_resource_filesystem().scan()
@@ -519,12 +526,128 @@ func _extract_filename_tokens(filename: String) -> PackedStringArray:
 		tokens.append(current.to_lower())
 	return tokens
 
+func _is_simple_rounded_rect_or_pill_svg(svg_text: String) -> bool:
+	if svg_text == "":
+		return false
+	for complex_tag in ["<filter", "<polygon", "<clipPath", "<linearGradient", "<radialGradient", "<polyline", "<line", "<text", "<image"]:
+		if svg_text.contains(complex_tag):
+			return false
+	if svg_text.contains("url(#"):
+		return false
+
+	var p_count = svg_text.count("<path")
+	var r_count = svg_text.count("<rect")
+	var c_count = svg_text.count("<circle") + svg_text.count("<ellipse")
+
+	if r_count == 1 and p_count == 0 and c_count == 0:
+		return true
+
+	if p_count == 1 and r_count == 0 and c_count == 0:
+		var d_regex = RegEx.new()
+		d_regex.compile("<path[^>]+\\bd=\"([^\"]+)\"")
+		var d_match = d_regex.search(svg_text)
+		if d_match:
+			var d_str = d_match.get_string(1).strip_edges()
+			var m_count = d_str.count("M") + d_str.count("m")
+			var z_count = d_str.count("Z") + d_str.count("z")
+			if m_count == 1 and z_count == 1:
+				return true
+
+	return false
+
+func _extract_header_uid(file_path: String) -> String:
+	if file_path == "" or not FileAccess.file_exists(file_path):
+		return ""
+	var f = FileAccess.open(file_path, FileAccess.READ)
+	if not f:
+		return ""
+	var first_line = f.get_line()
+	f.close()
+	var uid_regex = RegEx.new()
+	uid_regex.compile('uid="(uid://[^"]+)"')
+	var m = uid_regex.search(first_line)
+	if m:
+		return m.get_string(1)
+	return ""
+
+func _apply_header_uid(file_path: String, header_uid: String) -> void:
+	if header_uid == "" or file_path == "" or not FileAccess.file_exists(file_path):
+		return
+	var f = FileAccess.open(file_path, FileAccess.READ)
+	if not f:
+		return
+	var content = f.get_as_text()
+	f.close()
+
+	var header_regex = RegEx.new()
+	header_regex.compile('^(\\[gd_resource[^\\]]*?)\\]')
+	var hm = header_regex.search(content)
+	if not hm:
+		return
+	var header_inner = hm.get_string(1)
+	var uid_regex = RegEx.new()
+	uid_regex.compile(' uid="uid://[^"]*"')
+	var cleaned_inner = uid_regex.sub(header_inner, "", true)
+	var new_header = cleaned_inner + ' uid="' + header_uid + '"]'
+	var new_content = new_header + content.substr(hm.get_end())
+	if new_content != content:
+		var wf = FileAccess.open(file_path, FileAccess.WRITE)
+		if wf:
+			wf.store_string(new_content)
+			wf.close()
+
+func _preserve_existing_stylebox_overrides(save_path: String, new_stylebox: StyleBox) -> StyleBox:
+	if save_path == "" or not FileAccess.file_exists(save_path):
+		return new_stylebox
+	var existing_sb = ResourceLoader.load(save_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+	if not existing_sb is StyleBox:
+		return new_stylebox
+
+	# If the user manually converted this stylebox to StyleBoxFlat, do not downgrade it back to StyleBoxTexture
+	if existing_sb is StyleBoxFlat and new_stylebox is StyleBoxTexture:
+		return existing_sb
+
+	# Preserve non-zero manual 9-slice texture_margin_* and expand_margin_* on StyleBoxTexture
+	if existing_sb is StyleBoxTexture and new_stylebox is StyleBoxTexture:
+		var old_tex = existing_sb as StyleBoxTexture
+		var new_tex = new_stylebox as StyleBoxTexture
+		if old_tex.texture_margin_left > 0.0:
+			new_tex.texture_margin_left = old_tex.texture_margin_left
+		if old_tex.texture_margin_top > 0.0:
+			new_tex.texture_margin_top = old_tex.texture_margin_top
+		if old_tex.texture_margin_right > 0.0:
+			new_tex.texture_margin_right = old_tex.texture_margin_right
+		if old_tex.texture_margin_bottom > 0.0:
+			new_tex.texture_margin_bottom = old_tex.texture_margin_bottom
+		if old_tex.expand_margin_left > 0.0:
+			new_tex.expand_margin_left = old_tex.expand_margin_left
+		if old_tex.expand_margin_top > 0.0:
+			new_tex.expand_margin_top = old_tex.expand_margin_top
+		if old_tex.expand_margin_right > 0.0:
+			new_tex.expand_margin_right = old_tex.expand_margin_right
+		if old_tex.expand_margin_bottom > 0.0:
+			new_tex.expand_margin_bottom = old_tex.expand_margin_bottom
+	elif existing_sb is StyleBoxFlat and new_stylebox is StyleBoxFlat:
+		var old_flat = existing_sb as StyleBoxFlat
+		var new_flat = new_stylebox as StyleBoxFlat
+		if old_flat.expand_margin_left > 0.0:
+			new_flat.expand_margin_left = old_flat.expand_margin_left
+		if old_flat.expand_margin_top > 0.0:
+			new_flat.expand_margin_top = old_flat.expand_margin_top
+		if old_flat.expand_margin_right > 0.0:
+			new_flat.expand_margin_right = old_flat.expand_margin_right
+		if old_flat.expand_margin_bottom > 0.0:
+			new_flat.expand_margin_bottom = old_flat.expand_margin_bottom
+
+	return new_stylebox
+
 func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: String) -> StyleBoxFlat:
 	# Build programmatically styled StyleBoxFlat
 	var flat_sb = StyleBoxFlat.new()
 	
 	# Load SVG content to extract stroke, stroke-width, rx, and circle geometry
-	var h = entry.get("height", 60.0)
+	var w = float(entry.get("width", 200.0))
+	var h = float(entry.get("height", 60.0))
 	var radius = -1
 	var svg_path = _owner.image_folder.path_join(svg_key)
 	var svg_content = ""
@@ -547,7 +670,7 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 					radius = int(float(circle_result.get_string(1)))
 				
 	if radius < 0:
-		radius = int(float(h) / 2.0)
+		radius = int(min(w, h) / 2.0)
 		
 	flat_sb.corner_radius_top_left = radius
 	flat_sb.corner_radius_top_right = radius
@@ -611,20 +734,21 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 		var fa = float(fill_col_dict.get("a", fopacity))
 		fa = _owner._svg_utils.extract_svg_opacity(svg_content, fa)
 		flat_sb.bg_color = Color(fr, fg, fb, fa)
-	elif svg_content != "" and svg_content.contains("<rect") and svg_content.contains("fill=\"#"):
-		# Fallback: extract fill color and layer/fill opacity directly from SVG <rect>
-		var rect_fill_regex = RegEx.new()
-		rect_fill_regex.compile("<rect[^>]+fill=\"(#[0-9a-fA-F]{3,8})\"")
-		var rf_match = rect_fill_regex.search(svg_content)
-		if rf_match:
-			var parsed_col = Color.from_string(rf_match.get_string(1), Color(0.08, 0.08, 0.1, 1.0))
+	elif svg_content != "" and (svg_content.contains("<rect") or svg_content.contains("<path")) and svg_content.contains("fill=\""):
+		# Fallback: extract explicit fill color and layer/fill opacity directly from SVG <rect> or <path>
+		var shape_fill_regex = RegEx.new()
+		shape_fill_regex.compile("<(?:rect|path)[^>]+\\bfill=\"(?!none\")([^\"]+)\"")
+		var sf_match = shape_fill_regex.search(svg_content)
+		if sf_match:
+			var parsed_col = Color.from_string(sf_match.get_string(1).strip_edges(), Color(0.08, 0.08, 0.1, 1.0))
 			parsed_col.a = _owner._svg_utils.extract_svg_opacity(svg_content, parsed_col.a)
 			flat_sb.bg_color = parsed_col
+		elif has_explicit_stroke or svg_key.to_lower().contains("button"):
+			flat_sb.bg_color = Color(0, 0, 0, 0)
 		else:
 			flat_sb.bg_color = Color(0.08, 0.08, 0.1, 0.6)
-	elif svg_key.to_lower().contains("button"):
+	elif svg_key.to_lower().contains("button") or has_explicit_stroke:
 		flat_sb.bg_color = Color(0, 0, 0, 0)
-		flat_sb.draw_center = false
 	else:
 		var name_lower = svg_key.to_lower()
 		if fills.is_empty() and (name_lower.contains("color") or name_lower.contains("selection") or "<circle" in svg_content):
@@ -632,6 +756,16 @@ func _build_stylebox_flat(entry: Dictionary, shadow_effect: Variant, svg_key: St
 			flat_sb.draw_center = false
 		else:
 			flat_sb.bg_color = Color(0.08, 0.08, 0.1, 0.6) # Fallback bg_color
+
+	# Approximate Figma mix-blend-mode:multiply over dark UI backgrounds when rendering with normal alpha blending
+	if _owner._svg_utils.has_multiply_blend_mode(svg_content) and flat_sb.bg_color.a > 0.0:
+		var multiply_dark_factor = 0.16
+		flat_sb.bg_color = Color(
+			flat_sb.bg_color.r * multiply_dark_factor,
+			flat_sb.bg_color.g * multiply_dark_factor,
+			flat_sb.bg_color.b * multiply_dark_factor,
+			flat_sb.bg_color.a
+		)
 	
 	# Shadow parameters from Figma:
 	var offset_dict: Dictionary = {}

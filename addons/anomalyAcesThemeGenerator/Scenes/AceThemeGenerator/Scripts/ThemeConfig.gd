@@ -35,6 +35,8 @@ func save_config() -> void:
 		"fonts_folder": _owner.fonts_folder,
 		"metadata_file": _owner.metadata_file,
 		"output_file": _owner.output_file,
+		"external_export_dir": _owner.external_export_dir,
+		"auto_copy_external": _owner.auto_copy_external,
 		"theme_parts": _owner.theme_parts,
 		"theme_variations": _owner.theme_variations,
 		"preview_columns": _owner.preview_columns,
@@ -145,6 +147,8 @@ func load_config() -> void:
 					_owner.preview_scale = float(data.get("preview_scale", 1.0))
 					_owner.preview_scale_mode = str(data.get("preview_scale_mode", ""))
 					_owner.preview_checkerboard = bool(data.get("preview_checkerboard", false))
+					_owner.external_export_dir = str(data.get("external_export_dir", ""))
+					_owner.auto_copy_external = bool(data.get("auto_copy_external", false))
 					_owner.preview_texts = data.get("preview_texts", {})
 					_owner.settings_split_ratio = float(data.get("settings_split_ratio", 0.5))
 			else:
@@ -188,6 +192,8 @@ func load_config() -> void:
 		_owner.sync_scale_ui(false)
 	if _owner.has_method("sync_checkerboard_ui"):
 		_owner.sync_checkerboard_ui()
+	if _owner.has_method("sync_external_export_ui"):
+		_owner.sync_external_export_ui()
 
 	_owner._config_loaded = true
 	_owner._parts_manager.cleanup_unique_properties()
@@ -198,6 +204,8 @@ func load_config() -> void:
 		"fonts_folder": _owner.fonts_folder,
 		"metadata_file": _owner.metadata_file,
 		"output_file": _owner.output_file,
+		"external_export_dir": _owner.external_export_dir,
+		"auto_copy_external": _owner.auto_copy_external,
 		"theme_parts": _owner.theme_parts,
 		"theme_variations": _owner.theme_variations,
 		"preview_columns": _owner.preview_columns,
@@ -273,6 +281,10 @@ func import_config_from_file(file_path: String) -> void:
 		_owner.preview_scale_mode = str(data.get("preview_scale_mode", ""))
 	if data.has("preview_checkerboard"):
 		_owner.preview_checkerboard = bool(data.get("preview_checkerboard", false))
+	if data.has("external_export_dir"):
+		_owner.external_export_dir = str(data.get("external_export_dir", ""))
+	if data.has("auto_copy_external"):
+		_owner.auto_copy_external = bool(data.get("auto_copy_external", false))
 	_owner.preview_texts = data.get("preview_texts", {})
 	if data.has("settings_split_ratio"):
 		_owner.settings_split_ratio = float(data.get("settings_split_ratio", 0.5))
@@ -299,6 +311,8 @@ func import_config_from_file(file_path: String) -> void:
 		_owner.sync_scale_ui(false)
 	if _owner.has_method("sync_checkerboard_ui"):
 		_owner.sync_checkerboard_ui()
+	if _owner.has_method("sync_external_export_ui"):
+		_owner.sync_external_export_ui()
 		
 	# Save this configuration to our active local config file so it persists
 	save_config()

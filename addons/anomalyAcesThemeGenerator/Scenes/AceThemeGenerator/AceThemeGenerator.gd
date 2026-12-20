@@ -19,6 +19,8 @@ var image_folder: String = "res://addons/anomalyAcesThemeGenerator/working/Image
 var fonts_folder: String = "res://addons/anomalyAcesThemeGenerator/working/Fonts"
 var metadata_file: String = "res://addons/anomalyAcesThemeGenerator/working/Metadata/metadata.json"
 var output_file: String = "res://addons/anomalyAcesThemeGenerator/working/Themes/theme.tres"
+var external_export_dir: String = ""
+var auto_copy_external: bool = false
 
 # UI References via Unique Names
 @onready var control_type_edit: LineEdit = %ControlTypeNameEdit
@@ -91,6 +93,10 @@ var status_label: Label
 var status_icon: Label
 var preview_checkerboard_check: CheckBox
 var preview_checkerboard_backdrop: TextureRect
+var external_export_edit: LineEdit
+var external_export_browse_btn: Button
+var auto_external_export_check: CheckBox
+var copy_external_btn: Button
 
 # Metadata stylebox builder controls (positioned right after Custom Name in Grid)
 var metadata_build_check: CheckBox
@@ -194,8 +200,13 @@ func setup_ui() -> void:
 	# Wire Columns SpinBox
 	preview_columns_spin.value_changed.connect(_on_preview_columns_changed)
 
-	# Dynamic creation of Import Config button
+	# Dynamic creation of External Project Export controls + Import Config button
+	setup_external_export_controls()
 	if settings_content:
+		var old_import_btn = settings_content.get_node_or_null("ImportConfigBtn")
+		if old_import_btn:
+			old_import_btn.name = "ImportConfigBtn_Old"
+			old_import_btn.queue_free()
 		var import_btn = Button.new()
 		import_btn.name = "ImportConfigBtn"
 		import_btn.text = "Import Theme Configuration..."
@@ -368,6 +379,82 @@ func _on_metadata_browse_pressed() -> void:
 
 func _on_output_browse_pressed() -> void:
 	_dialog_utils.browse_file(output_edit, "*.tres,*.theme", "Select Output Theme File", true)
+
+func setup_external_export_controls() -> void:
+	if not settings_content:
+		return
+
+	var settings_grid = settings_content.get_node_or_null("SettingsGrid")
+	if settings_grid:
+		for node_name in ["ExternalExportLabel", "ExternalExportEdit", "ExternalExportBrowseBtn"]:
+			var existing = settings_grid.get_node_or_null(node_name)
+			if existing:
+				existing.name = node_name + "_Old"
+				existing.queue_free()
+
+		var ext_lbl = Label.new()
+		ext_lbl.name = "ExternalExportLabel"
+		ext_lbl.text = "External Project Folder:"
+		settings_grid.add_child(ext_lbl)
+
+		external_export_edit = LineEdit.new()
+		external_export_edit.name = "ExternalExportEdit"
+		external_export_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		external_export_edit.placeholder_text = "Optional: C:/path/to/other_project/Theme/MyTheme"
+		external_export_edit.text = external_export_dir
+		external_export_edit.text_changed.connect(_on_external_export_edit_changed)
+		settings_grid.add_child(external_export_edit)
+
+		external_export_browse_btn = Button.new()
+		external_export_browse_btn.name = "ExternalExportBrowseBtn"
+		external_export_browse_btn.text = "Browse..."
+		external_export_browse_btn.pressed.connect(_on_external_export_browse_pressed)
+		settings_grid.add_child(external_export_browse_btn)
+
+	var old_actions = settings_content.get_node_or_null("ExternalExportActionsBox")
+	if old_actions:
+		old_actions.name = "ExternalExportActionsBox_Old"
+		old_actions.queue_free()
+
+	var actions_box = HBoxContainer.new()
+	actions_box.name = "ExternalExportActionsBox"
+	actions_box.add_theme_constant_override("separation", 10)
+
+	auto_external_export_check = CheckBox.new()
+	auto_external_export_check.name = "AutoExternalExportCheck"
+	auto_external_export_check.text = "Auto-copy on Generate"
+	auto_external_export_check.tooltip_text = "Automatically copy the exported theme folder to the External Project Folder whenever Generate Godot Theme runs"
+	auto_external_export_check.button_pressed = auto_copy_external
+	auto_external_export_check.toggled.connect(_on_auto_external_export_toggled)
+	actions_box.add_child(auto_external_export_check)
+
+	copy_external_btn = Button.new()
+	copy_external_btn.name = "CopyExternalBtn"
+	copy_external_btn.text = "Copy Theme to External Project"
+	copy_external_btn.tooltip_text = "Copy all exported theme files (excluding .import files) to the External Project Folder while preserving existing UIDs"
+	copy_external_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy_external_btn.pressed.connect(_exporter.on_copy_external_pressed)
+	actions_box.add_child(copy_external_btn)
+
+	settings_content.add_child(actions_box)
+
+func sync_external_export_ui() -> void:
+	if external_export_edit and is_instance_valid(external_export_edit):
+		if external_export_edit.text != external_export_dir:
+			external_export_edit.text = external_export_dir
+	if auto_external_export_check and is_instance_valid(auto_external_export_check):
+		auto_external_export_check.set_pressed_no_signal(auto_copy_external)
+
+func _on_external_export_edit_changed(new_text: String) -> void:
+	external_export_dir = new_text.strip_edges()
+	_config.save_config()
+
+func _on_external_export_browse_pressed() -> void:
+	_dialog_utils.browse_filesystem_dir(external_export_edit, "Select External Project Theme Folder")
+
+func _on_auto_external_export_toggled(pressed: bool) -> void:
+	auto_copy_external = pressed
+	_config.save_config()
 
 func _on_settings_header_toggled(pressed: bool) -> void:
 	settings_content.visible = pressed

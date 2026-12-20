@@ -183,13 +183,24 @@ func _get_theme_property_names(control_type: String, prop_type: String) -> Packe
 				list.append("tab_separation")
 			return list
 		"font":
-			return default_theme.get_font_list(base_class)
+			var font_list = default_theme.get_font_list(base_class)
+			if base_class == "Button" and not font_list.has("font"):
+				font_list.append("font")
+			return font_list
 		"font_size":
-			return default_theme.get_font_size_list(base_class)
+			var fs_list = default_theme.get_font_size_list(base_class)
+			if base_class == "Button" and not fs_list.has("font_size"):
+				fs_list.append("font_size")
+			return fs_list
 		"icon":
 			return default_theme.get_icon_list(base_class)
 		"stylebox":
-			return default_theme.get_stylebox_list(base_class)
+			var sb_list = default_theme.get_stylebox_list(base_class)
+			if base_class == "Button":
+				for btn_slot in ["normal", "hover", "pressed", "disabled", "focus", "hover_pressed"]:
+					if not sb_list.has(btn_slot):
+						sb_list.append(btn_slot)
+			return sb_list
 	return PackedStringArray()
 
 func update_value_input_control() -> void:

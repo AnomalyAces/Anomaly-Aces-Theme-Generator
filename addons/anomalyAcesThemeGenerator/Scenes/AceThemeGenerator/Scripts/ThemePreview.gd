@@ -64,9 +64,22 @@ func get_configured_states(ctrl_type: String) -> Array[String]:
 				else:
 					has_normal_configs = true
 				
-	# Button hover does not need its own preview card — it is previewed by hovering over the normal state
+	# Button hover does not need its own preview card — it is previewed by hovering over the normal state.
+	# Similarly, if Button focus reuses the exact same stylebox as hover, omit the redundant Focus card.
 	if is_btn:
 		states.erase("hover")
+		if states.has("focus") and section.has("styleboxes"):
+			var sboxes = section["styleboxes"]
+			var focus_path = ""
+			var hover_path = ""
+			for sb_k in sboxes.keys():
+				var base_k = _owner.get_base_prop_name(sb_k).to_lower()
+				if base_k == "focus":
+					focus_path = str(_owner.get_part_value(sboxes[sb_k]))
+				elif base_k == "hover":
+					hover_path = str(_owner.get_part_value(sboxes[sb_k]))
+			if focus_path != "" and hover_path != "" and (focus_path == hover_path or _are_styleboxes_identical(focus_path, hover_path)):
+				states.erase("focus")
 
 	if has_normal_configs or states.is_empty():
 		if not states.has("normal"):

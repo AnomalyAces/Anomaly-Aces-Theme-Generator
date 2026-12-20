@@ -24,15 +24,25 @@ func on_compile_pressed() -> void:
 	_align_button_state_margins_on_disk()
 	_align_tab_state_margins_on_disk()
 
+	var existing_theme_uid = _extract_header_uid(out_path)
 	var theme = _owner._builder.build_theme()
 	var err = ResourceSaver.save(theme, out_path)
 	if err == OK:
+		if existing_theme_uid != "":
+			_apply_header_uid(out_path, existing_theme_uid)
 		print("Theme Resource generated successfully at: ", out_path)
 		export_theme_package(out_path.get_base_dir())
 		if Engine.is_editor_hint():
 			EditorInterface.get_resource_filesystem().scan()
+		var status_msg = "Theme compiled and exported successfully!"
+		if _owner.auto_copy_external and _owner.external_export_dir.strip_edges() != "":
+			var ext_res = copy_theme_to_external_dir(_owner.external_export_dir, false)
+			if ext_res.get("ok", false):
+				status_msg = "Theme compiled & copied (%d files) to external project!" % int(ext_res.get("copied", 0))
+			else:
+				status_msg = "Theme compiled, but external copy failed: " + str(ext_res.get("error", "Unknown error"))
 		if _owner.has_method("set_status"):
-			_owner.set_status("Theme compiled and exported successfully!", false)
+			_owner.set_status(status_msg, false)
 	else:
 		printerr("Failed to save Theme Resource at: ", out_path, " Error: ", err)
 		if _owner.has_method("set_status"):
@@ -48,6 +58,15 @@ func export_theme_package(target_dir: String) -> void:
 	_owner._config.ensure_dir_exists(target_res_dir)
 	_owner._config.ensure_dir_exists(target_img_dir)
 	_owner._config.ensure_dir_exists(target_font_dir)
+
+	# Snapshot existing [gd_resource uid="..."] headers before copying/patching so UIDs are preserved on re-export
+	var existing_header_uids: Dictionary = {}
+	var pre_existing_files: Array[String] = []
+	_collect_files_recursive(target_dir, ["tres", "theme"], pre_existing_files)
+	for existing_f in pre_existing_files:
+		var uid_val = _extract_header_uid(existing_f)
+		if uid_val != "":
+			existing_header_uids[existing_f] = uid_val
 	
 	var files_to_copy: Dictionary = {}
 	var path_replacements: Dictionary = {}
@@ -88,10 +107,10 @@ func export_theme_package(target_dir: String) -> void:
 					var sb_filename = old_sb_path.get_file()
 					
 					var source_sb_path = ""
-					if FileAccess.file_exists("res://addons/anomalyAcesThemeGenerator/working/ResourceFiles".path_join(sb_filename)):
-						source_sb_path = "res://addons/anomalyAcesThemeGenerator/working/ResourceFiles".path_join(sb_filename)
-					elif FileAccess.file_exists(old_sb_path):
+					if FileAccess.file_exists(old_sb_path):
 						source_sb_path = old_sb_path
+					elif FileAccess.file_exists("res://addons/anomalyAcesThemeGenerator/working/ResourceFiles".path_join(sb_filename)):
+						source_sb_path = "res://addons/anomalyAcesThemeGenerator/working/ResourceFiles".path_join(sb_filename)
 						
 					if source_sb_path != "":
 						var new_sb_path = target_res_dir.path_join(sb_filename)
@@ -127,24 +146,38 @@ func export_theme_package(target_dir: String) -> void:
 									files_to_copy[source_img_path] = new_img_path
 									path_replacements[old_img_path] = new_img_path
 									
-		# 2. Scan fonts
+		# 2. Scan fonts (preserve subdirectories such as Fonts/Inter/static/Inter_18pt-Medium.ttf)
 		if section.has("fonts"):
+			var fonts_root_clean = _owner.fonts_folder.replace("\\", "/").rstrip("/")
+			var working_fonts_root = "res://addons/anomalyAcesThemeGenerator/working/Fonts"
 			for font_name in section["fonts"].keys():
 				var font_val = _owner.get_part_value(section["fonts"][font_name])
 				if font_val is String and font_val.begins_with("res://"):
 					var old_font_path = font_val
+					var old_font_clean = old_font_path.replace("\\", "/")
 					var font_filename = old_font_path.get_file()
+					var rel_font_path = font_filename
+					if fonts_root_clean != "" and old_font_clean.begins_with(fonts_root_clean + "/"):
+						rel_font_path = old_font_clean.substr(fonts_root_clean.length() + 1)
+					elif old_font_clean.begins_with(working_fonts_root + "/"):
+						rel_font_path = old_font_clean.substr(working_fonts_root.length() + 1)
 					
 					var source_font_path = ""
-					if FileAccess.file_exists(_owner.fonts_folder.path_join(font_filename)):
-						source_font_path = _owner.fonts_folder.path_join(font_filename)
-					elif FileAccess.file_exists("res://addons/anomalyAcesThemeGenerator/working/Fonts".path_join(font_filename)):
-						source_font_path = "res://addons/anomalyAcesThemeGenerator/working/Fonts".path_join(font_filename)
-					elif FileAccess.file_exists(old_font_path):
+					if FileAccess.file_exists(old_font_path):
 						source_font_path = old_font_path
+					elif FileAccess.file_exists(_owner.fonts_folder.path_join(rel_font_path)):
+						source_font_path = _owner.fonts_folder.path_join(rel_font_path)
+					elif FileAccess.file_exists(_owner.fonts_folder.path_join(font_filename)):
+						source_font_path = _owner.fonts_folder.path_join(font_filename)
+						rel_font_path = font_filename
+					elif FileAccess.file_exists(working_fonts_root.path_join(rel_font_path)):
+						source_font_path = working_fonts_root.path_join(rel_font_path)
+					elif FileAccess.file_exists(working_fonts_root.path_join(font_filename)):
+						source_font_path = working_fonts_root.path_join(font_filename)
+						rel_font_path = font_filename
 						
 					if source_font_path != "":
-						var new_font_path = target_font_dir.path_join(font_filename)
+						var new_font_path = target_font_dir.path_join(rel_font_path)
 						files_to_copy[source_font_path] = new_font_path
 						path_replacements[old_font_path] = new_font_path
 					
@@ -196,12 +229,55 @@ func export_theme_package(target_dir: String) -> void:
 			continue
 			
 		if FileAccess.file_exists(old_path):
+			_owner._config.ensure_dir_exists(new_path.get_base_dir())
+			var preserved_tex_margins: Dictionary = {}
+			if new_path.ends_with(".tres") and FileAccess.file_exists(new_path):
+				var existing_dst = ResourceLoader.load(new_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+				var incoming_src = ResourceLoader.load(old_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+				if existing_dst is StyleBoxFlat and incoming_src is StyleBoxTexture:
+					# Preserve manual StyleBoxFlat conversion at destination
+					continue
+				if existing_dst is StyleBoxTexture and incoming_src is StyleBoxTexture:
+					var old_tex = existing_dst as StyleBoxTexture
+					preserved_tex_margins = {
+						"tml": old_tex.texture_margin_left,
+						"tmt": old_tex.texture_margin_top,
+						"tmr": old_tex.texture_margin_right,
+						"tmb": old_tex.texture_margin_bottom,
+						"eml": old_tex.expand_margin_left,
+						"emt": old_tex.expand_margin_top,
+						"emr": old_tex.expand_margin_right,
+						"emb": old_tex.expand_margin_bottom
+					}
 			var err = DirAccess.copy_absolute(old_path, new_path)
 			if err != OK:
 				copy_errors.append("Failed to copy %s to %s (Error: %d)" % [old_path, new_path, err])
-			elif FileAccess.file_exists(new_path + ".import"):
-				# Remove any stale .import left over from a previous export into this folder.
-				DirAccess.remove_absolute(new_path + ".import")
+			else:
+				if not preserved_tex_margins.is_empty():
+					var copied_sb = ResourceLoader.load(new_path, "", ResourceLoader.CACHE_MODE_REPLACE)
+					if copied_sb is StyleBoxTexture:
+						var changed_margins = false
+						if preserved_tex_margins["tml"] > 0.0 and not is_equal_approx(copied_sb.texture_margin_left, preserved_tex_margins["tml"]):
+							copied_sb.texture_margin_left = preserved_tex_margins["tml"]; changed_margins = true
+						if preserved_tex_margins["tmt"] > 0.0 and not is_equal_approx(copied_sb.texture_margin_top, preserved_tex_margins["tmt"]):
+							copied_sb.texture_margin_top = preserved_tex_margins["tmt"]; changed_margins = true
+						if preserved_tex_margins["tmr"] > 0.0 and not is_equal_approx(copied_sb.texture_margin_right, preserved_tex_margins["tmr"]):
+							copied_sb.texture_margin_right = preserved_tex_margins["tmr"]; changed_margins = true
+						if preserved_tex_margins["tmb"] > 0.0 and not is_equal_approx(copied_sb.texture_margin_bottom, preserved_tex_margins["tmb"]):
+							copied_sb.texture_margin_bottom = preserved_tex_margins["tmb"]; changed_margins = true
+						if preserved_tex_margins["eml"] > 0.0 and not is_equal_approx(copied_sb.expand_margin_left, preserved_tex_margins["eml"]):
+							copied_sb.expand_margin_left = preserved_tex_margins["eml"]; changed_margins = true
+						if preserved_tex_margins["emt"] > 0.0 and not is_equal_approx(copied_sb.expand_margin_top, preserved_tex_margins["emt"]):
+							copied_sb.expand_margin_top = preserved_tex_margins["emt"]; changed_margins = true
+						if preserved_tex_margins["emr"] > 0.0 and not is_equal_approx(copied_sb.expand_margin_right, preserved_tex_margins["emr"]):
+							copied_sb.expand_margin_right = preserved_tex_margins["emr"]; changed_margins = true
+						if preserved_tex_margins["emb"] > 0.0 and not is_equal_approx(copied_sb.expand_margin_bottom, preserved_tex_margins["emb"]):
+							copied_sb.expand_margin_bottom = preserved_tex_margins["emb"]; changed_margins = true
+						if changed_margins:
+							ResourceSaver.save(copied_sb, new_path)
+				if FileAccess.file_exists(new_path + ".import"):
+					# Remove any stale .import left over from a previous export into this folder.
+					DirAccess.remove_absolute(new_path + ".import")
 			# NOTE: .import files are intentionally NOT copied. Copying them duplicates the
 			# source asset's UID, which makes Godot resolve working-folder references to the
 			# packaged copy (or vice versa). Godot regenerates fresh .import files/UIDs on scan.
@@ -332,14 +408,18 @@ func export_theme_package(target_dir: String) -> void:
 				content = content.replace(full_matched, rel_p)
 				modified = true
 
-		# 4. Strip UIDs so there are zero UID conflicts across projects
+		# 4. Strip UIDs only on [ext_resource ...] lines to prevent cross-project reference conflicts,
+		#    while preserving [gd_resource ... uid="uid://..."] header UIDs for stable downstream references.
 		if ext in ["tres", "theme", "tscn"]:
-			var uid_regex = RegEx.new()
-			uid_regex.compile(' uid="uid://[^"]*"')
-			var stripped = uid_regex.sub(content, "", true)
+			var stripped = _strip_ext_resource_uids(content)
 			if stripped != content:
 				content = stripped
 				modified = true
+			if existing_header_uids.has(target_file):
+				var restored = _apply_header_uid_to_text(content, existing_header_uids[target_file])
+				if restored != content:
+					content = restored
+					modified = true
 
 		if modified:
 			var write_file = FileAccess.open(target_file, FileAccess.WRITE)
@@ -627,14 +707,20 @@ func _align_slider_margins_on_disk() -> void:
 				if fill_path != "" and FileAccess.file_exists(fill_path):
 					var fill_sb = ResourceLoader.load(fill_path, "", ResourceLoader.CACHE_MODE_REPLACE)
 					if fill_sb is StyleBoxTexture or fill_sb is StyleBoxFlat:
-						# Copy expand margins
-						fill_sb.expand_margin_left = slider_sb.expand_margin_left
-						fill_sb.expand_margin_right = slider_sb.expand_margin_right
-						fill_sb.expand_margin_top = slider_sb.expand_margin_top
-						fill_sb.expand_margin_bottom = slider_sb.expand_margin_bottom
-						# Save it back to disk!
-						ResourceSaver.save(fill_sb, fill_path)
-						print("Aligned HSlider margins on disk for: ", fill_path)
+						var changed = not is_equal_approx(fill_sb.expand_margin_left, slider_sb.expand_margin_left) \
+							or not is_equal_approx(fill_sb.expand_margin_right, slider_sb.expand_margin_right) \
+							or not is_equal_approx(fill_sb.expand_margin_top, slider_sb.expand_margin_top) \
+							or not is_equal_approx(fill_sb.expand_margin_bottom, slider_sb.expand_margin_bottom)
+						if changed:
+							var fill_uid = _extract_header_uid(fill_path)
+							fill_sb.expand_margin_left = slider_sb.expand_margin_left
+							fill_sb.expand_margin_right = slider_sb.expand_margin_right
+							fill_sb.expand_margin_top = slider_sb.expand_margin_top
+							fill_sb.expand_margin_bottom = slider_sb.expand_margin_bottom
+							ResourceSaver.save(fill_sb, fill_path)
+							if fill_uid != "":
+								_apply_header_uid(fill_path, fill_uid)
+							print("Aligned HSlider margins on disk for: ", fill_path)
 
 func _align_button_state_margins_on_disk() -> void:
 	for ctrl_type in _owner.theme_parts.keys():
@@ -645,7 +731,7 @@ func _align_button_state_margins_on_disk() -> void:
 		var paths: Dictionary = {}
 		for sb_name in section["styleboxes"].keys():
 			var base_name = _owner.get_base_prop_name(sb_name)
-			if base_name in ["normal", "hover", "pressed", "disabled"]:
+			if base_name in ["normal", "hover", "pressed", "disabled", "focus"]:
 				paths[base_name] = str(_owner.get_part_value(section["styleboxes"][sb_name]))
 
 		if not paths.has("normal") or not FileAccess.file_exists(paths["normal"]):
@@ -655,20 +741,36 @@ func _align_button_state_margins_on_disk() -> void:
 		if not normal_sb is StyleBox:
 			continue
 
-		for state in ["hover", "pressed", "disabled"]:
+		var visited_paths: Dictionary = { paths["normal"]: true }
+		for state in ["hover", "pressed", "disabled", "focus"]:
 			if not paths.has(state) or not FileAccess.file_exists(paths[state]):
 				continue
-			var state_sb = ResourceLoader.load(paths[state], "", ResourceLoader.CACHE_MODE_REPLACE)
+			var state_path = paths[state]
+			if visited_paths.has(state_path):
+				continue
+			visited_paths[state_path] = true
+
+			var state_sb = ResourceLoader.load(state_path, "", ResourceLoader.CACHE_MODE_REPLACE)
 			if not state_sb is StyleBox:
 				continue
 
+			var changed = not is_equal_approx(state_sb.content_margin_left, normal_sb.content_margin_left) \
+				or not is_equal_approx(state_sb.content_margin_top, normal_sb.content_margin_top) \
+				or not is_equal_approx(state_sb.content_margin_right, normal_sb.content_margin_right) \
+				or not is_equal_approx(state_sb.content_margin_bottom, normal_sb.content_margin_bottom)
+			if not changed:
+				continue
+
+			var state_uid = _extract_header_uid(state_path)
 			state_sb.content_margin_left = normal_sb.content_margin_left
 			state_sb.content_margin_top = normal_sb.content_margin_top
 			state_sb.content_margin_right = normal_sb.content_margin_right
 			state_sb.content_margin_bottom = normal_sb.content_margin_bottom
-			var save_err = ResourceSaver.save(state_sb, paths[state])
+			var save_err = ResourceSaver.save(state_sb, state_path)
 			if save_err == OK:
-				print("Aligned button state margins on disk for: ", paths[state])
+				if state_uid != "":
+					_apply_header_uid(state_path, state_uid)
+				print("Aligned button state margins on disk for: ", state_path)
 
 func _align_tab_state_margins_on_disk() -> void:
 	for ctrl_type in _owner.theme_parts.keys():
@@ -695,17 +797,203 @@ func _align_tab_state_margins_on_disk() -> void:
 		if not ref_sb is StyleBox:
 			continue
 
+		var visited_paths: Dictionary = { paths[base_ref_state]: true }
 		for state in ["tab_unselected", "tab_selected", "tab_hovered", "tab_disabled"]:
 			if state == base_ref_state or not paths.has(state) or not FileAccess.file_exists(paths[state]):
 				continue
-			var state_sb = ResourceLoader.load(paths[state], "", ResourceLoader.CACHE_MODE_REPLACE)
+			var state_path = paths[state]
+			if visited_paths.has(state_path):
+				continue
+			visited_paths[state_path] = true
+
+			var state_sb = ResourceLoader.load(state_path, "", ResourceLoader.CACHE_MODE_REPLACE)
 			if not state_sb is StyleBox:
 				continue
 
+			var changed = not is_equal_approx(state_sb.content_margin_left, ref_sb.content_margin_left) \
+				or not is_equal_approx(state_sb.content_margin_top, ref_sb.content_margin_top) \
+				or not is_equal_approx(state_sb.content_margin_right, ref_sb.content_margin_right) \
+				or not is_equal_approx(state_sb.content_margin_bottom, ref_sb.content_margin_bottom)
+			if not changed:
+				continue
+
+			var state_uid = _extract_header_uid(state_path)
 			state_sb.content_margin_left = ref_sb.content_margin_left
 			state_sb.content_margin_top = ref_sb.content_margin_top
 			state_sb.content_margin_right = ref_sb.content_margin_right
 			state_sb.content_margin_bottom = ref_sb.content_margin_bottom
-			var save_err = ResourceSaver.save(state_sb, paths[state])
+			var save_err = ResourceSaver.save(state_sb, state_path)
 			if save_err == OK:
-				print("Aligned tab state margins on disk for: ", paths[state])
+				if state_uid != "":
+					_apply_header_uid(state_path, state_uid)
+				print("Aligned tab state margins on disk for: ", state_path)
+
+func _extract_header_uid(file_path: String) -> String:
+	if file_path == "" or not FileAccess.file_exists(file_path):
+		return ""
+	var f = FileAccess.open(file_path, FileAccess.READ)
+	if not f:
+		return ""
+	var first_line = f.get_line()
+	f.close()
+	var uid_regex = RegEx.new()
+	uid_regex.compile('uid="(uid://[^"]+)"')
+	var m = uid_regex.search(first_line)
+	if m:
+		return m.get_string(1)
+	return ""
+
+func _apply_header_uid_to_text(content: String, header_uid: String) -> String:
+	if header_uid == "":
+		return content
+	var header_regex = RegEx.new()
+	header_regex.compile('^(\\[gd_resource[^\\]]*?)\\]')
+	var hm = header_regex.search(content)
+	if not hm:
+		return content
+	var header_inner = hm.get_string(1)
+	var uid_regex = RegEx.new()
+	uid_regex.compile(' uid="uid://[^"]*"')
+	var cleaned_inner = uid_regex.sub(header_inner, "", true)
+	var new_header = cleaned_inner + ' uid="' + header_uid + '"]'
+	return new_header + content.substr(hm.get_end())
+
+func _apply_header_uid(file_path: String, header_uid: String) -> void:
+	if header_uid == "" or file_path == "" or not FileAccess.file_exists(file_path):
+		return
+	var f = FileAccess.open(file_path, FileAccess.READ)
+	if not f:
+		return
+	var content = f.get_as_text()
+	f.close()
+	var updated = _apply_header_uid_to_text(content, header_uid)
+	if updated != content:
+		var wf = FileAccess.open(file_path, FileAccess.WRITE)
+		if wf:
+			wf.store_string(updated)
+			wf.close()
+
+func _strip_ext_resource_uids(content: String) -> String:
+	var lines = content.split("\n")
+	var uid_regex = RegEx.new()
+	uid_regex.compile(' uid="uid://[^"]*"')
+	for i in range(lines.size()):
+		if lines[i].begins_with("[ext_resource "):
+			lines[i] = uid_regex.sub(lines[i], "", true)
+	return "\n".join(lines)
+
+func on_copy_external_pressed() -> void:
+	var dest_dir = _owner.external_export_dir.strip_edges()
+	if dest_dir == "":
+		_owner._dialog_utils.show_warning_dialog("Please select an External Project Folder in Export Settings first.")
+		if _owner.has_method("set_status"):
+			_owner.set_status("No external project folder configured.", false)
+		return
+
+	if _owner.has_method("set_status"):
+		await _owner.set_status("Copying theme files to external project...", true)
+
+	# Ensure the compiled theme exists before copying
+	var out_path = _owner.output_file.strip_edges()
+	if out_path != "" and not FileAccess.file_exists(out_path):
+		await on_compile_pressed()
+		if _owner.auto_copy_external:
+			return
+
+	copy_theme_to_external_dir(dest_dir, true)
+
+func copy_theme_to_external_dir(target_external_dir: String = "", update_status: bool = true) -> Dictionary:
+	var dest_dir = target_external_dir.strip_edges()
+	if dest_dir == "":
+		dest_dir = _owner.external_export_dir.strip_edges()
+	if dest_dir == "":
+		return {"ok": false, "copied": 0, "error": "External export folder is empty."}
+
+	var out_path = _owner.output_file.strip_edges()
+	if out_path == "":
+		var msg = "No output theme file configured."
+		if update_status and _owner.has_method("set_status"):
+			_owner.set_status(msg, false)
+		return {"ok": false, "copied": 0, "error": msg}
+
+	var src_dir_res = out_path.get_base_dir()
+	var src_abs = ProjectSettings.globalize_path(src_dir_res).replace("\\", "/").rstrip("/")
+	var dst_abs = ProjectSettings.globalize_path(dest_dir) if (dest_dir.begins_with("res://") or dest_dir.begins_with("user://")) else dest_dir
+	dst_abs = dst_abs.replace("\\", "/").rstrip("/")
+
+	if not DirAccess.dir_exists_absolute(src_abs):
+		var msg = "Source theme folder does not exist: " + src_abs
+		printerr(msg)
+		if update_status and _owner.has_method("set_status"):
+			_owner.set_status(msg, false)
+		return {"ok": false, "copied": 0, "error": msg}
+
+	if src_abs.to_lower() == dst_abs.to_lower():
+		var msg = "External folder matches the source theme folder; skipping copy."
+		if update_status and _owner.has_method("set_status"):
+			_owner.set_status(msg, false)
+		return {"ok": true, "copied": 0, "error": ""}
+
+	if not DirAccess.dir_exists_absolute(dst_abs):
+		var mk_err = DirAccess.make_dir_recursive_absolute(dst_abs)
+		if mk_err != OK:
+			var msg = "Failed to create external folder: " + dst_abs
+			printerr(msg)
+			if update_status and _owner.has_method("set_status"):
+				_owner.set_status(msg, false)
+			return {"ok": false, "copied": 0, "error": msg}
+
+	var stats = {"ok": true, "copied": 0, "errors": []}
+	_copy_dir_to_external_recursive(src_abs, dst_abs, stats)
+
+	var err_list: Array = stats["errors"]
+	if not err_list.is_empty():
+		stats["ok"] = false
+		stats["error"] = "; ".join(err_list)
+		for e in err_list:
+			printerr(e)
+		if update_status and _owner.has_method("set_status"):
+			_owner.set_status("External copy finished with %d error(s) (%d copied)." % [err_list.size(), int(stats["copied"])], false)
+	else:
+		print("Copied %d theme files to external project: %s" % [int(stats["copied"]), dst_abs])
+		if update_status and _owner.has_method("set_status"):
+			_owner.set_status("Copied %d theme files to external project!" % int(stats["copied"]), false)
+
+	return stats
+
+func _copy_dir_to_external_recursive(src_abs: String, dst_abs: String, stats: Dictionary) -> void:
+	var da = DirAccess.open(src_abs)
+	if not da:
+		stats["errors"].append("Could not open source folder: " + src_abs)
+		return
+
+	if not DirAccess.dir_exists_absolute(dst_abs):
+		var mk_err = DirAccess.make_dir_recursive_absolute(dst_abs)
+		if mk_err != OK:
+			stats["errors"].append("Failed to create folder: " + dst_abs)
+			return
+
+	da.list_dir_begin()
+	var item = da.get_next()
+	while item != "":
+		if item != "." and item != ".." and item != ".godot" and item != ".git":
+			var src_item = src_abs.path_join(item)
+			var dst_item = dst_abs.path_join(item)
+			if da.current_is_dir():
+				_copy_dir_to_external_recursive(src_item, dst_item, stats)
+			else:
+				# Skip Godot .import metadata files so the external project manages its own imports cleanly
+				if not item.ends_with(".import") and not item.ends_with(".tmp"):
+					var ext = item.get_extension().to_lower()
+					var dst_uid = ""
+					if ext in ["tres", "theme"] and FileAccess.file_exists(dst_item):
+						dst_uid = _extract_header_uid(dst_item)
+					var copy_err = DirAccess.copy_absolute(src_item, dst_item)
+					if copy_err == OK:
+						if dst_uid != "":
+							_apply_header_uid(dst_item, dst_uid)
+						stats["copied"] = int(stats["copied"]) + 1
+					else:
+						stats["errors"].append("Failed to copy %s -> %s (Error %d)" % [src_item, dst_item, copy_err])
+		item = da.get_next()
+	da.list_dir_end()

@@ -1,9 +1,11 @@
 {
+	"auto_copy_external": true,
+	"external_export_dir": "C:/Users/Jerek/Documents/Anomaly Aces/chronicles-of-the-origin/Godot/Clients/4.8/Desktop/Theme/CoTO",
 	"fonts_folder": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Fonts",
 	"image_folder": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images",
 	"metadata_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Metadata/metadata.json",
 	"output_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/CoTO.tres",
-	"preview_checkerboard": true,
+	"preview_checkerboard": false,
 	"preview_columns": 6,
 	"preview_font_size": 22,
 	"preview_item_width": 0,
@@ -58,13 +60,17 @@
 		"ToggleGenderMaleButton_normal": "",
 		"ToggleGenderMaleButton_pressed": ""
 	},
-	"settings_split_ratio": 0.5,
+	"settings_split_ratio": 0.372764786795048,
 	"theme_parts": {
 		"BackButton": {
 			"styleboxes": {
 				"disabled": {
 					"id": "back_button_disabled",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_disabled.tres"
+				},
+				"focus": {
+					"id": "back_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/back_button_hover.tres"
 				},
 				"hover": {
 					"id": "back_button_hover",
@@ -125,10 +131,26 @@
 					"value": "#ffffffff"
 				}
 			},
+			"font_sizes": {
+				"font_size": {
+					"id": "button_font_size",
+					"value": 18.0
+				}
+			},
+			"fonts": {
+				"font": {
+					"id": "button_font",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Fonts/Inter/static/Inter_18pt-Medium.ttf"
+				}
+			},
 			"styleboxes": {
 				"disabled": {
 					"id": "button_disabled",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/disabled_button.tres"
+				},
+				"focus": {
+					"id": "button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hover_button.tres"
 				},
 				"hover": {
 					"id": "button_hover",
@@ -146,6 +168,10 @@
 		},
 		"ColorSelectionButton": {
 			"styleboxes": {
+				"focus": {
+					"id": "color_selection_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_hover.tres"
+				},
 				"hover": {
 					"id": "color_selection_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/color_selection_hover.tres"
@@ -173,6 +199,10 @@
 				"disabled": {
 					"id": "decrease_button_disabled",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_disabled.tres"
+				},
+				"focus": {
+					"id": "decrease_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/decrease_button_hover.tres"
 				},
 				"hover": {
 					"id": "decrease_button_hover",
@@ -220,6 +250,10 @@
 					"id": "forward_button_disabled",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_disabled.tres"
 				},
+				"focus": {
+					"id": "forward_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_hover.tres"
+				},
 				"hover": {
 					"id": "forward_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/forward_button_hover.tres"
@@ -242,6 +276,10 @@
 				}
 			},
 			"styleboxes": {
+				"focus": {
+					"id": "group_online_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/group_online_hover.tres"
+				},
 				"hover": {
 					"id": "group_online_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/group_online_hover.tres"
@@ -325,6 +363,10 @@
 				"disabled": {
 					"id": "increase_button_disabled",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_disabled.tres"
+				},
+				"focus": {
+					"id": "increase_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/increase_button_hover.tres"
 				},
 				"hover": {
 					"id": "increase_button_hover",
@@ -422,6 +464,10 @@
 				}
 			},
 			"styleboxes": {
+				"focus": {
+					"id": "solo_challange_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_challenge_hover.tres"
+				},
 				"hover": {
 					"id": "solo_challange_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_challenge_hover.tres"
@@ -458,6 +504,10 @@
 				}
 			},
 			"styleboxes": {
+				"focus": {
+					"id": "solo_online_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_online_hover.tres"
+				},
 				"hover": {
 					"id": "solo_online_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/solo_online_hover.tres"
@@ -498,6 +548,10 @@
 		},
 		"ToggleGenderFemaleButton": {
 			"styleboxes": {
+				"focus": {
+					"id": "toggle_gender_female_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Female_Pressed_stylebox.tres"
+				},
 				"hover": {
 					"id": "toggle_gender_female_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Female_Pressed_stylebox.tres"
@@ -514,6 +568,10 @@
 		},
 		"ToggleGenderMaleButton": {
 			"styleboxes": {
+				"focus": {
+					"id": "toggle_gender_male_button_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Male_Pressed_stylebox.tres"
+				},
 				"hover": {
 					"id": "toggle_gender_male_button_hover",
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Male_Pressed_stylebox.tres"
