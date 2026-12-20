@@ -108,11 +108,34 @@ func load_config() -> void:
 			if error == OK:
 				var data = json.get_data()
 				if data is Dictionary:
-					_owner.image_folder = data.get("image_folder", "")
-					_owner.fonts_folder = data.get("fonts_folder", "")
-					_owner.metadata_file = data.get("metadata_file", "")
-					_owner.output_file = data.get("output_file", "")
-					_owner.theme_parts = data.get("theme_parts", {})
+					var root_dir = active_config_path.get_base_dir()
+					var raw_img = data.get("image_folder", "")
+					var raw_fonts = data.get("fonts_folder", "")
+					var raw_meta = data.get("metadata_file", "")
+					var raw_out = data.get("output_file", "")
+
+					if raw_img != "" and not raw_img.begins_with("res://") and not raw_img.begins_with("user://"):
+						_owner.image_folder = root_dir.path_join(raw_img)
+					else:
+						_owner.image_folder = raw_img
+
+					if raw_fonts != "" and not raw_fonts.begins_with("res://") and not raw_fonts.begins_with("user://"):
+						_owner.fonts_folder = root_dir.path_join(raw_fonts)
+					else:
+						_owner.fonts_folder = raw_fonts
+
+					if raw_meta != "" and not raw_meta.begins_with("res://") and not raw_meta.begins_with("user://"):
+						_owner.metadata_file = root_dir.path_join(raw_meta)
+					else:
+						_owner.metadata_file = raw_meta
+
+					if raw_out != "" and not raw_out.begins_with("res://") and not raw_out.begins_with("user://"):
+						_owner.output_file = root_dir.path_join(raw_out)
+					else:
+						_owner.output_file = raw_out
+
+					var raw_parts = data.get("theme_parts", {})
+					_owner.theme_parts = _rebase_theme_parts_paths(raw_parts, root_dir)
 					_owner.theme_variations = data.get("theme_variations", {})
 					_owner.preview_columns = int(data.get("preview_columns", 3))
 					_owner.preview_item_width = int(data.get("preview_item_width", 200))
@@ -295,24 +318,29 @@ func _rebase_theme_parts_paths(raw_parts: Dictionary, root_dir: String) -> Dicti
 						var item = prop_dict[prop_key]
 						if item is Dictionary and item.has("value"):
 							var val = item["value"]
-							if val is String and val.begins_with("res://"):
+							if sec_name in ["styleboxes", "fonts", "icons"] and val is String and val != "":
 								var filename = val.get_file()
 								var subfolder = ""
-								if val.contains("/ResourceFiles/") or sec_name == "styleboxes":
+								if val.contains("ResourceFiles") or sec_name == "styleboxes":
 									subfolder = "ResourceFiles"
-								elif val.contains("/Fonts/") or sec_name == "fonts":
+								elif val.contains("Fonts") or sec_name == "fonts":
 									subfolder = "Fonts"
-								elif val.contains("/Images/") or sec_name == "icons":
+								elif val.contains("Images") or sec_name == "icons":
 									subfolder = "Images"
 									
-								if subfolder != "":
-									var candidate = root_dir.path_join(subfolder).path_join(filename)
-									if FileAccess.file_exists(candidate):
-										val = candidate
-									else:
-										var alt_candidate = root_dir.path_join(filename)
-										if FileAccess.file_exists(alt_candidate):
-											val = alt_candidate
+								if val.begins_with("res://") and FileAccess.file_exists(val):
+									pass
+								else:
+									if subfolder != "":
+										var candidate = root_dir.path_join(subfolder).path_join(filename)
+										if FileAccess.file_exists(candidate):
+											val = candidate
+										elif FileAccess.file_exists(root_dir.path_join(filename)):
+											val = root_dir.path_join(filename)
+										elif not val.begins_with("res://") and not val.begins_with("user://"):
+											val = root_dir.path_join(val)
+									elif not val.begins_with("res://") and not val.begins_with("user://"):
+										val = root_dir.path_join(val)
 							var new_item = item.duplicate(true)
 							new_item["value"] = val
 							rebased[ctrl_type][sec_name][prop_key] = new_item

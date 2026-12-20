@@ -211,53 +211,179 @@ func export_theme_package(target_dir: String) -> void:
 	var old_theme_path = _owner.output_file
 	var new_theme_path = target_dir.path_join(_owner.output_file.get_file())
 	path_replacements[old_theme_path] = new_theme_path
-	
-	# Rewrite paths in copied files
+
+	# Generate the standalone preview scene first so it can also be patched with relative paths
+	_export_preview_scene(target_dir, new_theme_path)
+
+	# Build a unified dictionary of all asset source and packaged paths to their relative destinations
+	var asset_destinations: Dictionary = {}
+	for old_path in files_to_copy.keys():
+		var dst_path = files_to_copy[old_path]
+		asset_destinations[old_path] = dst_path
+		asset_destinations[dst_path] = dst_path
+
+	for old_p in path_replacements.keys():
+		var dst_p = path_replacements[old_p]
+		asset_destinations[old_p] = dst_p
+		asset_destinations[dst_p] = dst_p
+
+	asset_destinations[old_theme_path] = new_theme_path
+	asset_destinations[new_theme_path] = new_theme_path
+	asset_destinations[_owner.image_folder] = target_img_dir
+	asset_destinations[target_img_dir] = target_img_dir
+	asset_destinations[_owner.fonts_folder] = target_font_dir
+	asset_destinations[target_font_dir] = target_font_dir
+	asset_destinations[target_res_dir] = target_res_dir
+	asset_destinations["res://addons/anomalyAcesThemeGenerator/working/ResourceFiles"] = target_res_dir
+	asset_destinations["res://addons/anomalyAcesThemeGenerator/working/Images"] = target_img_dir
+	asset_destinations["res://addons/anomalyAcesThemeGenerator/working/Fonts"] = target_font_dir
+
+	# Sort paths by descending string length so specific longer subpaths replace before parent directories
+	var sorted_paths: Array = asset_destinations.keys()
+	sorted_paths.sort_custom(func(a: String, b: String): return a.length() > b.length())
+
+	# Recursively collect all packaged files to patch (tres, theme, tscn)
+	# NOTE: config.json is intentionally NOT patched so the Theme Generator maintains valid project res:// paths
 	var files_to_patch: Array[String] = []
 	files_to_patch.append(new_theme_path)
+	_collect_files_recursive(target_dir, ["tres", "theme", "tscn"], files_to_patch)
 	for new_file_path in files_to_copy.values():
-		files_to_patch.append(new_file_path)
-		var import_new = new_file_path + ".import"
-		if FileAccess.file_exists(import_new):
-			files_to_patch.append(import_new)
-			
-	for new_file_path in files_to_patch:
-		var ext = new_file_path.get_extension().to_lower()
-		if not ext in ["tres", "theme", "import", "json"]:
-			continue
-			
-		if FileAccess.file_exists(new_file_path):
-			var file = FileAccess.open(new_file_path, FileAccess.READ)
-			if file:
-				var content = file.get_as_text()
-				file.close()
-				
-				var modified = false
-				for old_res_path in path_replacements.keys():
-					var new_res_path = path_replacements[old_res_path]
-					if content.contains(old_res_path):
-						content = content.replace(old_res_path, new_res_path)
-						modified = true
-						
-				# Strip UIDs from packaged resources so they never collide with the working-folder
-				# originals. Godot falls back to the (rewritten) path and assigns new UIDs on scan.
-				if ext in ["tres", "theme"]:
-					var uid_regex = RegEx.new()
-					uid_regex.compile(" uid=\"uid://[^\"]*\"")
-					var stripped = uid_regex.sub(content, "", true)
-					if stripped != content:
-						content = stripped
-						modified = true
-						
-				if modified:
-					var write_file = FileAccess.open(new_file_path, FileAccess.WRITE)
-					if write_file:
-						write_file.store_string(content)
-						write_file.close()
-						print("Rewrote paths inside packaged file: ", new_file_path)
+		if not files_to_patch.has(new_file_path):
+			var ext = new_file_path.get_extension().to_lower()
+			if ext in ["tres", "theme", "tscn"]:
+				files_to_patch.append(new_file_path)
 
-	# Generate the standalone preview scene
-	_export_preview_scene(target_dir, new_theme_path)
+	for target_file in files_to_patch:
+		var ext = target_file.get_extension().to_lower()
+		if not ext in ["tres", "theme", "tscn"]:
+			continue
+
+		if not FileAccess.file_exists(target_file):
+			continue
+
+		var file = FileAccess.open(target_file, FileAccess.READ)
+		if not file:
+			continue
+		var content = file.get_as_text()
+		file.close()
+
+		var file_dir = target_file.get_base_dir()
+		var modified = false
+
+		# 1. Exact path replacements
+		for old_p in sorted_paths:
+			if content.contains(old_p):
+				var dest_p = asset_destinations[old_p]
+				var rel_p = _get_relative_path(file_dir, dest_p)
+				content = content.replace(old_p, rel_p)
+				modified = true
+
+		# 2. Safety pass: Replace any remaining paths pointing to target_dir with relative paths
+		var target_dir_clean = target_dir.replace("\\", "/").rstrip("/")
+		if content.contains(target_dir_clean):
+			var dir_regex = RegEx.new()
+			dir_regex.compile(target_dir_clean.replace(".", "\\.") + '(/[^"\'\\s\\n\\r]+)')
+			var matches = dir_regex.search_all(content)
+			for m in matches:
+				var full_matched = target_dir_clean + m.get_string(1)
+				var rel_p = _get_relative_path(file_dir, full_matched)
+				content = content.replace(full_matched, rel_p)
+				modified = true
+
+		# 3. Safety pass: Replace any working folder references that may remain
+		var working_res = "res://addons/anomalyAcesThemeGenerator/working/ResourceFiles"
+		if content.contains(working_res):
+			var w_regex = RegEx.new()
+			w_regex.compile('res://addons/anomalyAcesThemeGenerator/working/ResourceFiles(/[^"\'\\s\\n\\r]+)')
+			var matches = w_regex.search_all(content)
+			for m in matches:
+				var full_matched = working_res + m.get_string(1)
+				var dest_path = target_res_dir + m.get_string(1)
+				var rel_p = _get_relative_path(file_dir, dest_path)
+				content = content.replace(full_matched, rel_p)
+				modified = true
+
+		var working_img = "res://addons/anomalyAcesThemeGenerator/working/Images"
+		if content.contains(working_img):
+			var w_regex = RegEx.new()
+			w_regex.compile('res://addons/anomalyAcesThemeGenerator/working/Images(/[^"\'\\s\\n\\r]+)')
+			var matches = w_regex.search_all(content)
+			for m in matches:
+				var full_matched = working_img + m.get_string(1)
+				var dest_path = target_img_dir + m.get_string(1)
+				var rel_p = _get_relative_path(file_dir, dest_path)
+				content = content.replace(full_matched, rel_p)
+				modified = true
+
+		var working_font = "res://addons/anomalyAcesThemeGenerator/working/Fonts"
+		if content.contains(working_font):
+			var w_regex = RegEx.new()
+			w_regex.compile('res://addons/anomalyAcesThemeGenerator/working/Fonts(/[^"\'\\s\\n\\r]+)')
+			var matches = w_regex.search_all(content)
+			for m in matches:
+				var full_matched = working_font + m.get_string(1)
+				var dest_path = target_font_dir + m.get_string(1)
+				var rel_p = _get_relative_path(file_dir, dest_path)
+				content = content.replace(full_matched, rel_p)
+				modified = true
+
+		# 4. Strip UIDs so there are zero UID conflicts across projects
+		if ext in ["tres", "theme", "tscn"]:
+			var uid_regex = RegEx.new()
+			uid_regex.compile(' uid="uid://[^"]*"')
+			var stripped = uid_regex.sub(content, "", true)
+			if stripped != content:
+				content = stripped
+				modified = true
+
+		if modified:
+			var write_file = FileAccess.open(target_file, FileAccess.WRITE)
+			if write_file:
+				write_file.store_string(content)
+				write_file.close()
+				print("Rewrote paths inside packaged file to relative: ", target_file)
+
+func _collect_files_recursive(dir_path: String, valid_exts: Array, result: Array[String]) -> void:
+	if not DirAccess.dir_exists_absolute(dir_path):
+		return
+	var da = DirAccess.open(dir_path)
+	if not da:
+		return
+	da.list_dir_begin()
+	var item = da.get_next()
+	while item != "":
+		if item != "." and item != "..":
+			var sub_path = dir_path.path_join(item)
+			if da.current_is_dir():
+				_collect_files_recursive(sub_path, valid_exts, result)
+			else:
+				var ext = item.get_extension().to_lower()
+				if valid_exts.has(ext) and not result.has(sub_path):
+					result.append(sub_path)
+		item = da.get_next()
+
+func _get_relative_path(from_dir: String, to_file: String) -> String:
+	var from_clean = from_dir.replace("\\", "/").trim_prefix("res://").trim_prefix("/")
+	var to_clean = to_file.replace("\\", "/").trim_prefix("res://").trim_prefix("/")
+	
+	var from_parts = from_clean.split("/", false)
+	var to_parts = to_clean.split("/", false)
+	
+	var common_idx = 0
+	while common_idx < from_parts.size() and common_idx < to_parts.size() and from_parts[common_idx] == to_parts[common_idx]:
+		common_idx += 1
+		
+	if common_idx == 0 and from_parts.size() > 0 and to_parts.size() > 0:
+		return to_file
+		
+	var up_count = from_parts.size() - common_idx
+	var rel_parts: Array[String] = []
+	for i in range(up_count):
+		rel_parts.append("..")
+	for i in range(common_idx, to_parts.size()):
+		rel_parts.append(to_parts[i])
+		
+	return "/".join(rel_parts)
 
 func _export_preview_scene(target_dir: String, packaged_theme_path: String) -> void:
 	print("Generating standalone preview scene at: ", target_dir)
