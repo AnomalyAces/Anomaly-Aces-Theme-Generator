@@ -85,3 +85,31 @@ func _on_browse_path_selected(path: String, line_edit: LineEdit, dialog: Node) -
 	line_edit.text = path
 	line_edit.text_changed.emit(path)
 	dialog.queue_free()
+
+func browse_filesystem_dir(line_edit: LineEdit, title: String) -> void:
+	var start_dir = line_edit.text.strip_edges()
+	if start_dir == "" or not DirAccess.dir_exists_absolute(start_dir):
+		start_dir = OS.get_system_dir(OS.SYSTEM_DIR_DOCUMENTS)
+		if start_dir == "" or not DirAccess.dir_exists_absolute(start_dir):
+			start_dir = ProjectSettings.globalize_path("res://")
+
+	if Engine.is_editor_hint():
+		var dialog = EditorFileDialog.new()
+		dialog.file_mode = EditorFileDialog.FILE_MODE_OPEN_DIR
+		dialog.access = EditorFileDialog.ACCESS_FILESYSTEM
+		dialog.title = title
+		dialog.current_dir = start_dir
+		dialog.dir_selected.connect(_on_browse_path_selected.bind(line_edit, dialog))
+		dialog.canceled.connect(dialog.queue_free)
+		_owner.add_child(dialog)
+		dialog.popup_centered_ratio(0.45)
+	else:
+		var dialog = FileDialog.new()
+		dialog.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+		dialog.access = FileDialog.ACCESS_FILESYSTEM
+		dialog.title = title
+		dialog.current_dir = start_dir
+		dialog.dir_selected.connect(_on_browse_path_selected.bind(line_edit, dialog))
+		dialog.canceled.connect(dialog.queue_free)
+		_owner.add_child(dialog)
+		dialog.popup_centered_ratio(0.45)

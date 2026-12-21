@@ -19,6 +19,8 @@ var image_folder: String = "res://addons/anomalyAcesThemeGenerator/working/Image
 var fonts_folder: String = "res://addons/anomalyAcesThemeGenerator/working/Fonts"
 var metadata_file: String = "res://addons/anomalyAcesThemeGenerator/working/Metadata/metadata.json"
 var output_file: String = "res://addons/anomalyAcesThemeGenerator/working/Themes/theme.tres"
+var external_export_dir: String = ""
+var auto_copy_external: bool = false
 
 # UI References via Unique Names
 @onready var control_type_edit: LineEdit = %ControlTypeNameEdit
@@ -29,6 +31,9 @@ var output_file: String = "res://addons/anomalyAcesThemeGenerator/working/Themes
 @onready var parts_tree: Tree = %PartsTree
 
 @onready var preview_area: PanelContainer = %PreviewArea
+@onready var preview_scroll: ScrollContainer = %PreviewScroll
+@onready var preview_scale_wrapper: Control = %PreviewScaleWrapper
+@onready var preview_margin: MarginContainer = %PreviewMargin
 @onready var preview_grid: GridContainer = %PreviewGrid
 @onready var h_split: HSplitContainer = %MainPanel/HSplit
 
@@ -54,6 +59,11 @@ var output_file: String = "res://addons/anomalyAcesThemeGenerator/working/Themes
 
 @onready var preview_columns_spin: SpinBox = %PreviewColumnsSpin
 @onready var settings_view_option: OptionButton = %SettingsViewOption
+@onready var preview_scale_option: OptionButton = %PreviewScaleOption
+@onready var preview_scale_spin: SpinBox = %PreviewScaleSpin
+@onready var preview_item_width_spin: SpinBox = %PreviewItemWidthSpin
+@onready var preview_font_size_spin: SpinBox = %PreviewFontSizeSpin
+@onready var preview_separation_spin: SpinBox = %PreviewSeparationSpin
 @onready var new_override_btn: Button = %NewOverrideBtn
 @onready var duplicate_override_btn: Button = %DuplicateOverrideBtn
 @onready var delete_override_btn: Button = %DeleteOverrideBtn
@@ -63,13 +73,15 @@ var output_file: String = "res://addons/anomalyAcesThemeGenerator/working/Themes
 var theme_parts: Dictionary = {}
 var theme_variations: Dictionary = {}
 var _config_loaded: bool = false
+var preview_scale: float = 1.0
+var preview_scale_mode: String = ""
+var scale_presets: Array[Dictionary] = []
+var _is_syncing_scale_ui: bool = false
 var preview_columns: int = 3
 var preview_item_width: int = 200
-var preview_item_width_spin: SpinBox
 var preview_font_size: int = 16
-var preview_font_size_spin: SpinBox
 var preview_separation: int = 40
-var preview_separation_spin: SpinBox
+var preview_checkerboard: bool = false
 var preview_texts: Dictionary = {}
 var settings_split_ratio: float = 0.5
 var _target_select_meta = null
@@ -79,6 +91,12 @@ var _loading_from_tree: bool = false
 var status_bar: PanelContainer
 var status_label: Label
 var status_icon: Label
+var preview_checkerboard_check: CheckBox
+var preview_checkerboard_backdrop: TextureRect
+var external_export_edit: LineEdit
+var external_export_browse_btn: Button
+var auto_external_export_check: CheckBox
+var copy_external_btn: Button
 
 # Metadata stylebox builder controls (positioned right after Custom Name in Grid)
 var metadata_build_check: CheckBox
@@ -150,6 +168,7 @@ func _ready() -> void:
 func setup_ui() -> void:
 	print("AceThemeGenerator setup_ui() called.")
 	setup_status_bar()
+	setup_preview_checkerboard()
 	# Connect the Select button to show the Node Picker dialog
 	select_control_type_btn.pressed.connect(_on_select_control_type_pressed)
 
@@ -181,8 +200,13 @@ func setup_ui() -> void:
 	# Wire Columns SpinBox
 	preview_columns_spin.value_changed.connect(_on_preview_columns_changed)
 
-	# Dynamic creation of Import Config button
+	# Dynamic creation of External Project Export controls + Import Config button
+	setup_external_export_controls()
 	if settings_content:
+		var old_import_btn = settings_content.get_node_or_null("ImportConfigBtn")
+		if old_import_btn:
+			old_import_btn.name = "ImportConfigBtn_Old"
+			old_import_btn.queue_free()
 		var import_btn = Button.new()
 		import_btn.name = "ImportConfigBtn"
 		import_btn.text = "Import Theme Configuration..."
@@ -215,64 +239,35 @@ func setup_ui() -> void:
 	if preview_header:
 		preview_header.text = "Live Theme Preview (Panel Container)"
 		
-	# Dynamic creation of Preview Item Width controls in PreviewHeaderBox
-	var header_box = preview_area.get_parent().get_node_or_null("PreviewHeaderBox")
-	if header_box:
-		# Add separator
-		var sep = Control.new()
-		sep.custom_minimum_size = Vector2(10, 0)
-		header_box.add_child(sep)
-		
-		var width_label = Label.new()
-		width_label.text = "Item Width:"
-		header_box.add_child(width_label)
-		
-		preview_item_width_spin = SpinBox.new()
-		preview_item_width_spin.name = "PreviewItemWidthSpin"
-		preview_item_width_spin.min_value = 0
-		preview_item_width_spin.max_value = 2000
-		preview_item_width_spin.step = 10
+	# Wire live preview controls
+	if preview_item_width_spin:
 		preview_item_width_spin.value = preview_item_width
-		preview_item_width_spin.custom_minimum_size = Vector2(80, 0)
 		preview_item_width_spin.value_changed.connect(_on_preview_item_width_changed)
-		header_box.add_child(preview_item_width_spin)
-		
-		# Add separator
-		var sep2 = Control.new()
-		sep2.custom_minimum_size = Vector2(10, 0)
-		header_box.add_child(sep2)
-		
-		var font_size_label = Label.new()
-		font_size_label.text = "Font Size:"
-		header_box.add_child(font_size_label)
-		
-		preview_font_size_spin = SpinBox.new()
-		preview_font_size_spin.name = "PreviewFontSizeSpin"
-		preview_font_size_spin.min_value = 8
-		preview_font_size_spin.max_value = 72
+
+	if preview_font_size_spin:
 		preview_font_size_spin.value = preview_font_size
-		preview_font_size_spin.custom_minimum_size = Vector2(80, 0)
 		preview_font_size_spin.value_changed.connect(_on_preview_font_size_changed)
-		header_box.add_child(preview_font_size_spin)
 
-		# Add separator
-		var sep3 = Control.new()
-		sep3.custom_minimum_size = Vector2(10, 0)
-		header_box.add_child(sep3)
-
-		var spacing_label = Label.new()
-		spacing_label.text = "Spacing:"
-		header_box.add_child(spacing_label)
-
-		preview_separation_spin = SpinBox.new()
-		preview_separation_spin.name = "PreviewSeparationSpin"
-		preview_separation_spin.min_value = 0
-		preview_separation_spin.max_value = 500
-		preview_separation_spin.step = 5
+	if preview_separation_spin:
 		preview_separation_spin.value = preview_separation
-		preview_separation_spin.custom_minimum_size = Vector2(80, 0)
 		preview_separation_spin.value_changed.connect(_on_preview_separation_changed)
-		header_box.add_child(preview_separation_spin)
+
+	if preview_scale_spin:
+		preview_scale_spin.value = round(preview_scale * 100.0)
+		preview_scale_spin.value_changed.connect(_on_preview_scale_spin_changed)
+
+	if preview_scale_option:
+		populate_scale_presets()
+		preview_scale_option.item_selected.connect(_on_preview_scale_option_selected)
+		sync_scale_ui(false)
+
+	if preview_scroll:
+		preview_scroll.resized.connect(_on_preview_scroll_resized)
+	if preview_margin:
+		preview_margin.resized.connect(_on_preview_margin_resized)
+
+	if get_tree() and get_tree().root:
+		get_tree().root.size_changed.connect(_on_root_window_resized)
 		
 	if settings_view_option:
 		settings_view_option.clear()
@@ -322,6 +317,10 @@ func _apply_editor_scaling() -> void:
 		preview_font_size_spin.custom_minimum_size = Vector2(int(80 * scale), 0)
 	if preview_separation_spin:
 		preview_separation_spin.custom_minimum_size = Vector2(int(80 * scale), 0)
+	if preview_scale_option:
+		preview_scale_option.custom_minimum_size = Vector2(int(140 * scale), 0)
+	if preview_scale_spin:
+		preview_scale_spin.custom_minimum_size = Vector2(int(80 * scale), 0)
 
 # --- Signal Handlers (thin pass-throughs) ---
 
@@ -381,6 +380,82 @@ func _on_metadata_browse_pressed() -> void:
 func _on_output_browse_pressed() -> void:
 	_dialog_utils.browse_file(output_edit, "*.tres,*.theme", "Select Output Theme File", true)
 
+func setup_external_export_controls() -> void:
+	if not settings_content:
+		return
+
+	var settings_grid = settings_content.get_node_or_null("SettingsGrid")
+	if settings_grid:
+		for node_name in ["ExternalExportLabel", "ExternalExportEdit", "ExternalExportBrowseBtn"]:
+			var existing = settings_grid.get_node_or_null(node_name)
+			if existing:
+				existing.name = node_name + "_Old"
+				existing.queue_free()
+
+		var ext_lbl = Label.new()
+		ext_lbl.name = "ExternalExportLabel"
+		ext_lbl.text = "External Project Folder:"
+		settings_grid.add_child(ext_lbl)
+
+		external_export_edit = LineEdit.new()
+		external_export_edit.name = "ExternalExportEdit"
+		external_export_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		external_export_edit.placeholder_text = "Optional: C:/path/to/other_project/Theme/MyTheme"
+		external_export_edit.text = external_export_dir
+		external_export_edit.text_changed.connect(_on_external_export_edit_changed)
+		settings_grid.add_child(external_export_edit)
+
+		external_export_browse_btn = Button.new()
+		external_export_browse_btn.name = "ExternalExportBrowseBtn"
+		external_export_browse_btn.text = "Browse..."
+		external_export_browse_btn.pressed.connect(_on_external_export_browse_pressed)
+		settings_grid.add_child(external_export_browse_btn)
+
+	var old_actions = settings_content.get_node_or_null("ExternalExportActionsBox")
+	if old_actions:
+		old_actions.name = "ExternalExportActionsBox_Old"
+		old_actions.queue_free()
+
+	var actions_box = HBoxContainer.new()
+	actions_box.name = "ExternalExportActionsBox"
+	actions_box.add_theme_constant_override("separation", 10)
+
+	auto_external_export_check = CheckBox.new()
+	auto_external_export_check.name = "AutoExternalExportCheck"
+	auto_external_export_check.text = "Auto-copy on Generate"
+	auto_external_export_check.tooltip_text = "Automatically copy the exported theme folder to the External Project Folder whenever Generate Godot Theme runs"
+	auto_external_export_check.button_pressed = auto_copy_external
+	auto_external_export_check.toggled.connect(_on_auto_external_export_toggled)
+	actions_box.add_child(auto_external_export_check)
+
+	copy_external_btn = Button.new()
+	copy_external_btn.name = "CopyExternalBtn"
+	copy_external_btn.text = "Copy Theme to External Project"
+	copy_external_btn.tooltip_text = "Copy all exported theme files (excluding .import files) to the External Project Folder while preserving existing UIDs"
+	copy_external_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	copy_external_btn.pressed.connect(_exporter.on_copy_external_pressed)
+	actions_box.add_child(copy_external_btn)
+
+	settings_content.add_child(actions_box)
+
+func sync_external_export_ui() -> void:
+	if external_export_edit and is_instance_valid(external_export_edit):
+		if external_export_edit.text != external_export_dir:
+			external_export_edit.text = external_export_dir
+	if auto_external_export_check and is_instance_valid(auto_external_export_check):
+		auto_external_export_check.set_pressed_no_signal(auto_copy_external)
+
+func _on_external_export_edit_changed(new_text: String) -> void:
+	external_export_dir = new_text.strip_edges()
+	_config.save_config()
+
+func _on_external_export_browse_pressed() -> void:
+	_dialog_utils.browse_filesystem_dir(external_export_edit, "Select External Project Theme Folder")
+
+func _on_auto_external_export_toggled(pressed: bool) -> void:
+	auto_copy_external = pressed
+	_config.save_config()
+
 func _on_settings_header_toggled(pressed: bool) -> void:
 	settings_content.visible = pressed
 	settings_header_btn.text = "▼ Export Settings" if pressed else "▶ Export Settings"
@@ -409,6 +484,220 @@ func _on_preview_separation_changed(value: float) -> void:
 	preview_separation = int(value)
 	_config.save_config()
 	_preview.apply_preview()
+
+func setup_preview_checkerboard() -> void:
+	if not preview_area:
+		return
+
+	var header_box = preview_area.get_parent().get_node_or_null("PreviewHeaderBox")
+	if header_box:
+		var old_check = header_box.get_node_or_null("CheckerboardCheck")
+		if old_check:
+			old_check.name = "CheckerboardCheck_Old"
+			old_check.queue_free()
+
+		preview_checkerboard_check = CheckBox.new()
+		preview_checkerboard_check.name = "CheckerboardCheck"
+		preview_checkerboard_check.text = "Transparency Grid"
+		preview_checkerboard_check.tooltip_text = "Show a checkerboard backdrop behind preview controls to inspect alpha transparency"
+		preview_checkerboard_check.button_pressed = preview_checkerboard
+		preview_checkerboard_check.toggled.connect(_on_preview_checkerboard_toggled)
+		header_box.add_child(preview_checkerboard_check)
+
+	var old_backdrop = preview_area.get_node_or_null("CheckerboardBackdrop")
+	if old_backdrop:
+		old_backdrop.name = "CheckerboardBackdrop_Old"
+		old_backdrop.queue_free()
+
+	var scale_factor = EditorInterface.get_editor_scale() if Engine.is_editor_hint() else 1.0
+	var tile_px = max(12, int(round(14.0 * scale_factor)))
+	var img = Image.create(tile_px * 2, tile_px * 2, false, Image.FORMAT_RGBA8)
+	var col_dark = Color(0.157, 0.180, 0.212, 1.0) # #282E36
+	var col_light = Color(0.282, 0.322, 0.376, 1.0) # #485260
+	img.fill(col_dark)
+	img.fill_rect(Rect2i(tile_px, 0, tile_px, tile_px), col_light)
+	img.fill_rect(Rect2i(0, tile_px, tile_px, tile_px), col_light)
+	var checker_tex = ImageTexture.create_from_image(img)
+
+	preview_checkerboard_backdrop = TextureRect.new()
+	preview_checkerboard_backdrop.name = "CheckerboardBackdrop"
+	preview_checkerboard_backdrop.texture = checker_tex
+	preview_checkerboard_backdrop.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	preview_checkerboard_backdrop.stretch_mode = TextureRect.STRETCH_TILE
+	preview_checkerboard_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	preview_checkerboard_backdrop.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
+	preview_checkerboard_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_checkerboard_backdrop.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	preview_checkerboard_backdrop.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	preview_checkerboard_backdrop.visible = preview_checkerboard
+
+	preview_area.add_child(preview_checkerboard_backdrop)
+	preview_area.move_child(preview_checkerboard_backdrop, 0)
+
+func sync_checkerboard_ui() -> void:
+	if preview_checkerboard_check and is_instance_valid(preview_checkerboard_check):
+		preview_checkerboard_check.set_pressed_no_signal(preview_checkerboard)
+	if preview_checkerboard_backdrop and is_instance_valid(preview_checkerboard_backdrop):
+		preview_checkerboard_backdrop.visible = preview_checkerboard
+
+func _on_preview_checkerboard_toggled(pressed: bool) -> void:
+	preview_checkerboard = pressed
+	if preview_checkerboard_backdrop and is_instance_valid(preview_checkerboard_backdrop):
+		preview_checkerboard_backdrop.visible = pressed
+	_config.save_config()
+
+func get_user_window_resolution() -> Vector2i:
+	if Engine.is_editor_hint():
+		var win_size = DisplayServer.window_get_size()
+		if win_size.x > 0 and win_size.y > 0:
+			return win_size
+		var vp = get_viewport()
+		if vp and vp.size.x > 0 and vp.size.y > 0:
+			return vp.size
+	return Vector2i(1920, 1080)
+
+func get_user_screen_resolution() -> Vector2i:
+	if Engine.is_editor_hint():
+		var screen = DisplayServer.window_get_current_screen()
+		var scr_size = DisplayServer.screen_get_size(screen)
+		if scr_size.x > 0 and scr_size.y > 0:
+			return scr_size
+	return Vector2i(1920, 1080)
+
+func populate_scale_presets() -> void:
+	if not preview_scale_option:
+		return
+
+	var win_res = get_user_window_resolution()
+	var scr_res = get_user_screen_resolution()
+
+	var win_scale = clamp(1080.0 / float(win_res.y), 0.10, 5.0) if win_res.y > 0 else 1.0
+	var scr_scale = clamp(1080.0 / float(scr_res.y), 0.10, 5.0) if scr_res.y > 0 else 1.0
+
+	scale_presets.clear()
+	scale_presets.append({
+		"label": "Match Window (%d×%d - %d%%)" % [win_res.x, win_res.y, int(round(win_scale * 100.0))],
+		"scale": win_scale,
+		"mode": "window"
+	})
+	scale_presets.append({
+		"label": "Match Screen (%d×%d - %d%%)" % [scr_res.x, scr_res.y, int(round(scr_scale * 100.0))],
+		"scale": scr_scale,
+		"mode": "screen"
+	})
+	scale_presets.append({"label": "1920×1080 (Base - 100%)", "scale": 1.0, "mode": "resolution"})
+	scale_presets.append({"label": "3840×2160 (4K - 50%)", "scale": 1080.0 / 2160.0, "mode": "resolution"})
+	scale_presets.append({"label": "2560×1440 (2K - 75%)", "scale": 1080.0 / 1440.0, "mode": "resolution"})
+	scale_presets.append({"label": "1600×900 (900p - 120%)", "scale": 1080.0 / 900.0, "mode": "resolution"})
+	scale_presets.append({"label": "1366×768 (141%)", "scale": 1080.0 / 768.0, "mode": "resolution"})
+	scale_presets.append({"label": "1280×720 (720p - 150%)", "scale": 1080.0 / 720.0, "mode": "resolution"})
+	scale_presets.append({"label": "25% Scale", "scale": 0.25, "mode": "percent"})
+	scale_presets.append({"label": "50% Scale", "scale": 0.50, "mode": "percent"})
+	scale_presets.append({"label": "75% Scale", "scale": 0.75, "mode": "percent"})
+	scale_presets.append({"label": "100% Scale", "scale": 1.00, "mode": "percent"})
+	scale_presets.append({"label": "125% Scale", "scale": 1.25, "mode": "percent"})
+	scale_presets.append({"label": "150% Scale", "scale": 1.50, "mode": "percent"})
+	scale_presets.append({"label": "200% Scale", "scale": 2.00, "mode": "percent"})
+	scale_presets.append({"label": "Custom", "scale": -1.0, "mode": "custom"})
+
+	var cur_sel = preview_scale_option.selected
+	preview_scale_option.clear()
+	for preset in scale_presets:
+		preview_scale_option.add_item(preset["label"])
+
+	if cur_sel >= 0 and cur_sel < scale_presets.size():
+		preview_scale_option.selected = cur_sel
+
+func sync_scale_ui(save: bool = true) -> void:
+	if _is_syncing_scale_ui:
+		return
+	_is_syncing_scale_ui = true
+
+	if preview_scale_spin:
+		preview_scale_spin.value = round(preview_scale * 100.0)
+
+	if preview_scale_option and not scale_presets.is_empty():
+		var matched_idx = -1
+		if preview_scale_mode == "window":
+			matched_idx = 0
+		elif preview_scale_mode == "screen":
+			matched_idx = 1
+		else:
+			for i in range(2, scale_presets.size() - 1):
+				if abs(scale_presets[i]["scale"] - preview_scale) < 0.005:
+					matched_idx = i
+					break
+			if matched_idx == -1:
+				matched_idx = scale_presets.size() - 1 # "Custom"
+		preview_scale_option.selected = matched_idx
+
+	_is_syncing_scale_ui = false
+
+	if save:
+		_config.save_config()
+	if _preview:
+		_preview.update_preview_scale_layout()
+
+func _on_preview_scale_option_selected(idx: int) -> void:
+	if _is_syncing_scale_ui or idx < 0 or idx >= scale_presets.size():
+		return
+
+	var preset = scale_presets[idx]
+	var mode = str(preset.get("mode", ""))
+
+	if mode == "window":
+		preview_scale_mode = "window"
+		var win_res = get_user_window_resolution()
+		if win_res.y > 0:
+			preview_scale = clamp(1080.0 / float(win_res.y), 0.10, 5.0)
+	elif mode == "screen":
+		preview_scale_mode = "screen"
+		var scr_res = get_user_screen_resolution()
+		if scr_res.y > 0:
+			preview_scale = clamp(1080.0 / float(scr_res.y), 0.10, 5.0)
+	elif mode == "custom":
+		preview_scale_mode = "custom"
+	else:
+		preview_scale_mode = "preset"
+		preview_scale = float(preset["scale"])
+
+	sync_scale_ui(true)
+
+func _on_preview_scale_spin_changed(value: float) -> void:
+	if _is_syncing_scale_ui:
+		return
+
+	preview_scale = clamp(value / 100.0, 0.10, 5.0)
+	preview_scale_mode = "custom"
+	sync_scale_ui(true)
+
+func _on_root_window_resized() -> void:
+	if preview_scale_mode == "window":
+		var win_res = get_user_window_resolution()
+		if win_res.y > 0:
+			preview_scale = clamp(1080.0 / float(win_res.y), 0.10, 5.0)
+		populate_scale_presets()
+		sync_scale_ui(true)
+	elif preview_scale_mode == "screen":
+		var scr_res = get_user_screen_resolution()
+		if scr_res.y > 0:
+			preview_scale = clamp(1080.0 / float(scr_res.y), 0.10, 5.0)
+		populate_scale_presets()
+		sync_scale_ui(true)
+	else:
+		populate_scale_presets()
+
+func _on_preview_scroll_resized() -> void:
+	if _preview:
+		_preview.update_preview_scale_layout()
+
+func _on_preview_margin_resized() -> void:
+	if _preview:
+		_preview.update_preview_scale_layout()
+
+func _update_preview_scale_deferred() -> void:
+	if _preview:
+		_preview.update_preview_scale_layout()
 
 func _on_settings_view_option_selected(idx: int) -> void:
 	match idx:
@@ -472,6 +761,11 @@ func setup_status_bar() -> void:
 	if not right_panel:
 		return
 		
+	var existing = right_panel.get_node_or_null("StatusBar")
+	if existing:
+		existing.name = "StatusBar_Old"
+		existing.queue_free()
+		
 	status_bar = PanelContainer.new()
 	status_bar.name = "StatusBar"
 	status_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -512,18 +806,19 @@ func set_status(text: String, is_loading: bool = false) -> void:
 	if not status_bar or not is_instance_valid(status_bar):
 		return
 		
+	status_bar.visible = true
 	if status_label:
 		status_label.text = text
 		
 	var style = status_bar.get_theme_stylebox("panel") as StyleBoxFlat
 	if is_loading:
-		status_bar.visible = true
 		if status_icon:
 			status_icon.text = "⏳"
 			status_icon.add_theme_color_override("font_color", Color(0.95, 0.75, 0.2))
 		if style:
 			style.border_color = Color(0.95, 0.75, 0.2, 0.9)
 			style.bg_color = Color(0.18, 0.16, 0.10, 0.95)
+		status_bar.queue_redraw()
 		if is_inside_tree():
 			DisplayServer.cursor_set_shape(DisplayServer.CURSOR_BUSY)
 			await get_tree().process_frame
@@ -534,5 +829,6 @@ func set_status(text: String, is_loading: bool = false) -> void:
 		if style:
 			style.border_color = Color(0.2, 0.6, 0.35, 0.6)
 			style.bg_color = Color(0.12, 0.15, 0.20, 0.95)
+		status_bar.queue_redraw()
 		if is_inside_tree():
 			DisplayServer.cursor_set_shape(DisplayServer.CURSOR_ARROW)

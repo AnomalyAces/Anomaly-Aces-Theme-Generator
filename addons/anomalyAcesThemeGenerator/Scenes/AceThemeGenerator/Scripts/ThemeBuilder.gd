@@ -9,6 +9,8 @@ func _init(owner) -> void:
 
 # Build Native Theme Object from configuration parts and variations
 func build_theme() -> Theme:
+	if _owner._preview:
+		_owner._preview._pass_sb_cache.clear()
 	var temp_theme = Theme.new()
 
 	# Set Type Variations first so custom types inherit base properties
@@ -90,15 +92,24 @@ func build_theme() -> Theme:
 						fill_sb.expand_margin_top = slider_sb.expand_margin_top
 						fill_sb.expand_margin_bottom = slider_sb.expand_margin_bottom
 
-	# Ensure buttons with hover stylebox also have pressed fallback so runtime clicks don't revert to engine defaults,
-	# and toggle buttons with pressed stylebox have hover_pressed fallback.
+	# Ensure buttons with hover stylebox also have focus and pressed fallbacks so keyboard/gamepad focus
+	# and runtime clicks match hover styling, and toggle buttons with pressed stylebox have hover_pressed fallback.
 	for ctrl_type in _owner.theme_parts.keys():
 		var is_btn = ctrl_type == "Button" or _owner.theme_variations.get(ctrl_type, "") == "Button"
 		if is_btn:
+			if temp_theme.has_stylebox("hover", ctrl_type) and not temp_theme.has_stylebox("focus", ctrl_type):
+				temp_theme.set_stylebox("focus", ctrl_type, temp_theme.get_stylebox("hover", ctrl_type))
 			if temp_theme.has_stylebox("hover", ctrl_type) and not temp_theme.has_stylebox("pressed", ctrl_type):
 				temp_theme.set_stylebox("pressed", ctrl_type, temp_theme.get_stylebox("hover", ctrl_type))
 			if temp_theme.has_stylebox("pressed", ctrl_type) and not temp_theme.has_stylebox("hover_pressed", ctrl_type):
 				temp_theme.set_stylebox("hover_pressed", ctrl_type, temp_theme.get_stylebox("pressed", ctrl_type))
+
+	# Ensure TabBar variations with h_separation also set tab_separation if tab_separation wasn't explicitly defined
+	for ctrl_type in _owner.theme_parts.keys():
+		var is_tabbar = ctrl_type == "TabBar" or _owner.theme_variations.get(ctrl_type, "") == "TabBar"
+		if is_tabbar:
+			if temp_theme.has_constant("h_separation", ctrl_type) and not temp_theme.has_constant("tab_separation", ctrl_type):
+				temp_theme.set_constant("tab_separation", ctrl_type, temp_theme.get_constant("h_separation", ctrl_type))
 
 	# Keep every button state anchored to the normal state's geometry.
 	_align_button_state_margins(temp_theme)
@@ -114,11 +125,11 @@ func _align_button_state_margins(theme: Theme) -> void:
 		if not normal_sb is StyleBox:
 			continue
 
-		for state in ["hover", "pressed", "disabled"]:
+		for state in ["hover", "pressed", "disabled", "focus"]:
 			if not theme.has_stylebox(state, ctrl_type):
 				continue
 			var state_sb = theme.get_stylebox(state, ctrl_type)
-			if not state_sb is StyleBox:
+			if not state_sb is StyleBox or state_sb == normal_sb:
 				continue
 
 			state_sb.content_margin_left = normal_sb.content_margin_left

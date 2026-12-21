@@ -64,9 +64,22 @@ func get_configured_states(ctrl_type: String) -> Array[String]:
 				else:
 					has_normal_configs = true
 				
-	# Button hover does not need its own preview card — it is previewed by hovering over the normal state
+	# Button hover does not need its own preview card — it is previewed by hovering over the normal state.
+	# Similarly, if Button focus reuses the exact same stylebox as hover, omit the redundant Focus card.
 	if is_btn:
 		states.erase("hover")
+		if states.has("focus") and section.has("styleboxes"):
+			var sboxes = section["styleboxes"]
+			var focus_path = ""
+			var hover_path = ""
+			for sb_k in sboxes.keys():
+				var base_k = _owner.get_base_prop_name(sb_k).to_lower()
+				if base_k == "focus":
+					focus_path = str(_owner.get_part_value(sboxes[sb_k]))
+				elif base_k == "hover":
+					hover_path = str(_owner.get_part_value(sboxes[sb_k]))
+			if focus_path != "" and hover_path != "" and (focus_path == hover_path or _are_styleboxes_identical(focus_path, hover_path)):
+				states.erase("focus")
 
 	if has_normal_configs or states.is_empty():
 		if not states.has("normal"):
@@ -180,23 +193,43 @@ func setup_preview_node(inst: Control, display_name: String, theme_ref: Theme = 
 					max_expand_y = max(max_expand_y, float(sb.shadow_size))
 		
 		# 1. User-configured constants: user values take priority so users have complete freedom
+		var user_tab_sep = -1
 		var user_h_sep = -1
 		if _owner.theme_parts.has(theme_type) and _owner.theme_parts[theme_type].has("constants"):
 			var consts = _owner.theme_parts[theme_type]["constants"]
+			if consts.has("tab_separation"):
+				user_tab_sep = int(_owner.get_part_value(consts["tab_separation"]))
 			if consts.has("h_separation"):
 				user_h_sep = int(_owner.get_part_value(consts["h_separation"]))
+
+		if user_tab_sep == -1 and theme_ref != null:
+			if theme_ref.has_constant("tab_separation", theme_type):
+				user_tab_sep = theme_ref.get_constant("tab_separation", theme_type)
+			elif theme_ref.has_constant("tab_separation", inst.get_class()):
+				user_tab_sep = theme_ref.get_constant("tab_separation", inst.get_class())
+
 		if user_h_sep == -1 and theme_ref != null:
 			if theme_ref.has_constant("h_separation", theme_type):
 				user_h_sep = theme_ref.get_constant("h_separation", theme_type)
 			elif theme_ref.has_constant("h_separation", inst.get_class()):
 				user_h_sep = theme_ref.get_constant("h_separation", inst.get_class())
+
+		# In Godot, tab_separation controls the space between tabs.
+		# If user configured h_separation on a TabBar without tab_separation, use h_separation as fallback
+		# since users expect horizontal tab spacing.
+		var final_tab_sep = user_tab_sep
+		if final_tab_sep == -1 and user_h_sep >= 0:
+			final_tab_sep = user_h_sep
+		elif final_tab_sep == -1 and max_expand_x > 0.0:
+			final_tab_sep = int(ceil(max_expand_x * 2.0))
+
+		if final_tab_sep >= 0:
+			inst.add_theme_constant_override("tab_separation", final_tab_sep)
+
+		if user_h_sep >= 0:
+			inst.add_theme_constant_override("h_separation", user_h_sep)
 		
-		var safe_h_sep = 16
-		if max_expand_x > 0.0:
-			safe_h_sep = int(ceil(max_expand_x * 2.0 + 16.0))
-		var final_h_sep = user_h_sep if user_h_sep >= 0 else safe_h_sep
-		inst.add_theme_constant_override("h_separation", final_h_sep)
-		
+		# side_margin is a TabContainer constant; if user configured it, respect it
 		var user_side_margin = -1
 		if _owner.theme_parts.has(theme_type) and _owner.theme_parts[theme_type].has("constants"):
 			var consts = _owner.theme_parts[theme_type]["constants"]
@@ -208,11 +241,8 @@ func setup_preview_node(inst: Control, display_name: String, theme_ref: Theme = 
 			elif theme_ref.has_constant("side_margin", inst.get_class()):
 				user_side_margin = theme_ref.get_constant("side_margin", inst.get_class())
 				
-		var safe_side_margin = 16
-		if max_expand_x > 0.0:
-			safe_side_margin = int(ceil(max_expand_x + 16.0))
-		var final_side_margin = user_side_margin if user_side_margin >= 0 else safe_side_margin
-		inst.add_theme_constant_override("side_margin", final_side_margin)
+		if user_side_margin >= 0:
+			inst.add_theme_constant_override("side_margin", user_side_margin)
 		
 		# 2. Add tabs representing states
 		var t0 = "Tab 1 (Unselected)"
@@ -372,7 +402,7 @@ func load_stylebox_uncached(val_path: String) -> StyleBox:
 	var sb = ResourceLoader.load(val_path, "", ResourceLoader.CACHE_MODE_REPLACE)
 	if sb is StyleBoxTexture:
 		var tex_sb = sb as StyleBoxTexture
-		if tex_sb.texture and tex_sb.texture.resource_path != "":
+		if tex_sb.texture and tex_sb.texture.resource_path != "" and not tex_sb.texture.resource_path.contains("::"):
 			var tex_path = tex_sb.texture.resource_path
 			if ResourceLoader.exists(tex_path):
 				var fresh_tex = ResourceLoader.load(tex_path, "", ResourceLoader.CACHE_MODE_REPLACE)
@@ -742,18 +772,28 @@ func apply_preview() -> void:
 					header_box.add_child(header_lbl)
 					section_box.add_child(header_box)
 					
+					var states = get_configured_states(ctrl_type)
+					var common_size = _find_common_design_size(ctrl_type, states, metadata)
+					
 					# Create the sub-grid for states
 					var sub_grid = GridContainer.new()
 					sub_grid.columns = _owner.preview_columns
 					var base_sep = _owner.preview_separation if ("preview_separation" in _owner and _owner.preview_separation > 0) else 40
-					var h_sep = base_sep
-					var v_sep = base_sep
+					
+					# Scale base separation proportionally for smaller elements so compact controls remain grouped
+					var elem_w = common_size.x if common_size.x >= 20.0 else 200.0
+					var elem_h = common_size.y if common_size.y >= 20.0 else 40.0
+					var size_ratio_x = clamp(elem_w / 200.0, 0.4, 1.0)
+					var size_ratio_y = clamp(elem_h / 60.0, 0.4, 1.0)
+					var h_sep = max(4, int(base_sep * size_ratio_x))
+					var v_sep = max(4, int(base_sep * size_ratio_y))
 					
 					var is_tab_ctrl = ctrl_type == "TabBar" or _owner.theme_variations.get(ctrl_type, "") == "TabBar" or ctrl_type == "TabContainer" or _owner.theme_variations.get(ctrl_type, "") == "TabContainer"
 					if is_tab_ctrl:
 						sub_grid.columns = 1
 					
-					# Detect if any state has a large glow shadow or expand margins and ensure spacing prevents clipping/overlap
+					# Detect if any state has a glow shadow or expand margins and ensure spacing prevents overlap
+					# Safety padding is scaled by element size so expand margins don't dwarf smaller buttons
 					var max_ctrl_expand_y = 0.0
 					if _owner.theme_parts.has(ctrl_type) and _owner.theme_parts[ctrl_type].has("styleboxes"):
 						var sboxes = _owner.theme_parts[ctrl_type]["styleboxes"]
@@ -762,28 +802,37 @@ func apply_preview() -> void:
 							var val_path = _owner.get_part_value(rec)
 							var sb = load_stylebox_uncached(str(val_path))
 							if sb is StyleBoxFlat and sb.shadow_size > 0:
-								var min_sep = int(sb.shadow_size * 2 + 10)
-								if h_sep < min_sep:
-									h_sep = min_sep
-								if v_sep < min_sep:
-									v_sep = min_sep
+								var needed_sep = int(base_sep + sb.shadow_size)
+								if common_size.x >= 20.0:
+									needed_sep = min(needed_sep, int(max(base_sep, common_size.x * 0.75)))
+								if h_sep < needed_sep:
+									h_sep = needed_sep
+								if v_sep < needed_sep:
+									v_sep = needed_sep
 								max_ctrl_expand_y = max(max_ctrl_expand_y, float(sb.shadow_size))
 							elif sb is StyleBox:
 								var exp_x = max(sb.expand_margin_left, sb.expand_margin_right)
 								var exp_y = max(sb.expand_margin_top, sb.expand_margin_bottom)
 								if exp_x > 0 or exp_y > 0:
-									var min_sep_h = int(exp_x * 2 + 16)
-									var min_sep_v = int(exp_y * 2 + 16)
-									if h_sep < min_sep_h:
-										h_sep = min_sep_h
-									if v_sep < min_sep_v:
-										v_sep = min_sep_v
+									var needed_sep_h = int(base_sep + exp_x)
+									var needed_sep_v = int(base_sep + exp_y)
+									if common_size.x >= 20.0:
+										needed_sep_h = min(needed_sep_h, int(max(base_sep, common_size.x * 0.75)))
+									if common_size.y >= 20.0:
+										needed_sep_v = min(needed_sep_v, int(max(base_sep, common_size.y * 0.75)))
+									if h_sep < needed_sep_h:
+										h_sep = needed_sep_h
+									if v_sep < needed_sep_v:
+										v_sep = needed_sep_v
 									max_ctrl_expand_y = max(max_ctrl_expand_y, exp_y)
 									
 					sub_grid.add_theme_constant_override("h_separation", h_sep)
 					sub_grid.add_theme_constant_override("v_separation", v_sep)
 					if max_ctrl_expand_y > 0:
-						section_box.add_theme_constant_override("separation", int(max(8, max_ctrl_expand_y + 12)))
+						var sec_sep = int(max(8, max_ctrl_expand_y + 8))
+						if common_size.y >= 20.0:
+							sec_sep = min(sec_sep, int(max(8, common_size.y * 0.75)))
+						section_box.add_theme_constant_override("separation", sec_sep)
 					
 					if not is_tab_ctrl and _owner.preview_item_width > 0:
 						sub_grid.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
@@ -792,9 +841,6 @@ func apply_preview() -> void:
 						
 					section_box.add_child(sub_grid)
 					family_box.add_child(section_box)
-					
-					var states = get_configured_states(ctrl_type)
-					var common_size = _find_common_design_size(ctrl_type, states, metadata)
 					
 					for state in states:
 						var inst: Control = null
@@ -1004,6 +1050,61 @@ func apply_preview() -> void:
 				var family_spacer = Control.new()
 				family_spacer.custom_minimum_size = Vector2(0, 20)
 				_owner.preview_grid.add_child(family_spacer)
+
+	update_preview_scale_layout()
+	if _owner.has_method("_update_preview_scale_deferred"):
+		_owner.call_deferred("_update_preview_scale_deferred")
+	if _owner.has_method("set_status"):
+		_owner.set_status("Theme preview updated.", false)
+
+var _updating_scale_layout: bool = false
+
+func update_preview_scale_layout() -> void:
+	if _updating_scale_layout:
+		return
+	if not _owner:
+		return
+		
+	var scroll: ScrollContainer = _owner.preview_scroll if "preview_scroll" in _owner else null
+	var wrapper: Control = _owner.preview_scale_wrapper if "preview_scale_wrapper" in _owner else null
+	var margin: MarginContainer = _owner.preview_margin if "preview_margin" in _owner else null
+	var grid: GridContainer = _owner.preview_grid if "preview_grid" in _owner else null
+	
+	if not scroll or not wrapper or not margin or not grid:
+		return
+
+	_updating_scale_layout = true
+
+	var scale_val: float = _owner.preview_scale if "preview_scale" in _owner else 1.0
+	if scale_val <= 0.0:
+		scale_val = 1.0
+
+	margin.scale = Vector2(scale_val, scale_val)
+	margin.position = Vector2.ZERO
+
+	# Available scroll viewport space
+	var scroll_w = max(100.0, scroll.size.x)
+	var scroll_h = max(100.0, scroll.size.y)
+
+	# Content's unscaled minimum size
+	var min_content = margin.get_combined_minimum_size()
+
+	# Unscaled size that fits visible area
+	var fit_w = scroll_w / scale_val
+	var fit_h = scroll_h / scale_val
+
+	var target_w = max(min_content.x, fit_w)
+	var target_h = max(min_content.y, fit_h)
+
+	margin.size = Vector2(target_w, target_h)
+
+	# Update wrapper minimum size so ScrollContainer scrollbars match the scaled content exactly
+	wrapper.custom_minimum_size = Vector2(
+		ceil(margin.size.x * scale_val),
+		ceil(margin.size.y * scale_val)
+	)
+
+	_updating_scale_layout = false
 
 func on_preview_item_gui_input(event: InputEvent, inst: Control) -> void:
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.double_click:
