@@ -5,7 +5,6 @@
 	"image_folder": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Images",
 	"metadata_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/Metadata/metadata.json",
 	"output_file": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/CoTO.tres",
-	"preview_checkerboard": false,
 	"preview_columns": 6,
 	"preview_font_size": 22,
 	"preview_item_width": 0,
@@ -13,6 +12,21 @@
 	"preview_scale_mode": "preset",
 	"preview_separation": 20,
 	"preview_texts": {
+		"ActionDivinerButton_disabled": "",
+		"ActionDivinerButton_focus": "",
+		"ActionDivinerButton_hover": "",
+		"ActionDivinerButton_normal": "",
+		"ActionDivinerButton_pressed": "",
+		"ActionRollButton_disabled": "",
+		"ActionRollButton_focus": "",
+		"ActionRollButton_hover": "",
+		"ActionRollButton_normal": "",
+		"ActionRollButton_pressed": "",
+		"ActionStatsButton_disabled": "",
+		"ActionStatsButton_focus": "",
+		"ActionStatsButton_hover": "",
+		"ActionStatsButton_normal": "",
+		"ActionStatsButton_pressed": "",
 		"BackButton_disabled": "",
 		"BackButton_hover": "",
 		"BackButton_normal": "",
@@ -58,10 +72,111 @@
 		"ToggleGenderFemaleButton_pressed": "",
 		"ToggleGenderMaleButton_hover": "",
 		"ToggleGenderMaleButton_normal": "",
-		"ToggleGenderMaleButton_pressed": ""
+		"ToggleGenderMaleButton_pressed": "",
+		"UtilCameraMapButton_disabled": "",
+		"UtilCameraMapButton_focus": "",
+		"UtilCameraMapButton_hover": "",
+		"UtilCameraMapButton_normal": "",
+		"UtilCameraMapButton_pressed": "",
+		"UtilCameraPlayerButton_disabled": "",
+		"UtilCameraPlayerButton_focus": "",
+		"UtilCameraPlayerButton_hover": "",
+		"UtilCameraPlayerButton_normal": "",
+		"UtilCameraPlayerButton_pressed": "",
+		"UtilCameraSelectButton_disabled": "",
+		"UtilCameraSelectButton_focus": "",
+		"UtilCameraSelectButton_hover": "",
+		"UtilCameraSelectButton_normal": "",
+		"UtilCameraSelectButton_pressed": "",
+		"UtilControlsButton_disabled": "",
+		"UtilControlsButton_focus": "",
+		"UtilControlsButton_hover": "",
+		"UtilControlsButton_normal": "",
+		"UtilControlsButton_pressed": "",
+		"UtilHudNavButton_disabled": "",
+		"UtilHudNavButton_focus": "",
+		"UtilHudNavButton_hover": "",
+		"UtilHudNavButton_normal": "",
+		"UtilHudNavButton_pressed": "",
+		"UtilSettingsButton_disabled": "",
+		"UtilSettingsButton_focus": "",
+		"UtilSettingsButton_hover": "",
+		"UtilSettingsButton_normal": "",
+		"UtilSettingsButton_pressed": ""
 	},
-	"settings_split_ratio": 0.372764786795048,
 	"theme_parts": {
+		"ActionDivinerButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "action_diviner_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_diviner_disabled.tres"
+				},
+				"focus": {
+					"id": "action_diviner_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_diviner_focus.tres"
+				},
+				"hover": {
+					"id": "action_diviner_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_diviner_hover.tres"
+				},
+				"normal": {
+					"id": "action_diviner_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_diviner_normal.tres"
+				},
+				"pressed": {
+					"id": "action_diviner_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_diviner_pressed.tres"
+				}
+			}
+		},
+		"ActionRollButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "action_roll_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_roll_disabled.tres"
+				},
+				"focus": {
+					"id": "action_roll_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_roll_focus.tres"
+				},
+				"hover": {
+					"id": "action_roll_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_roll_hover.tres"
+				},
+				"normal": {
+					"id": "action_roll_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_roll_normal.tres"
+				},
+				"pressed": {
+					"id": "action_roll_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_roll_pressed.tres"
+				}
+			}
+		},
+		"ActionStatsButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "action_stats_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_stats_disabled.tres"
+				},
+				"focus": {
+					"id": "action_stats_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_stats_focus.tres"
+				},
+				"hover": {
+					"id": "action_stats_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_stats_hover.tres"
+				},
+				"normal": {
+					"id": "action_stats_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_stats_normal.tres"
+				},
+				"pressed": {
+					"id": "action_stats_active",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/action_stats_active.tres"
+				}
+			}
+		},
 		"BackButton": {
 			"styleboxes": {
 				"disabled": {
@@ -585,9 +700,156 @@
 					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/Gender_Toggle_-_Male_Pressed_stylebox.tres"
 				}
 			}
+		},
+		"UtilCameraMapButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_camera_map_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_map_disabled.tres"
+				},
+				"focus": {
+					"id": "util_camera_mode_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_mode_focus.tres"
+				},
+				"hover": {
+					"id": "util_camera_map_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_map_hover.tres"
+				},
+				"normal": {
+					"id": "util_camera_map_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_map_normal.tres"
+				},
+				"pressed": {
+					"id": "util_camera_map_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_map_pressed.tres"
+				}
+			}
+		},
+		"UtilCameraPlayerButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_camera_player_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_player_disabled.tres"
+				},
+				"focus": {
+					"id": "util_camera_mode_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_mode_focus.tres"
+				},
+				"hover": {
+					"id": "util_camera_player_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_player_hover.tres"
+				},
+				"normal": {
+					"id": "util_camera_player_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_player_normal.tres"
+				},
+				"pressed": {
+					"id": "util_camera_player_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_player_pressed.tres"
+				}
+			}
+		},
+		"UtilCameraSelectButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_camera_select_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_select_disabled.tres"
+				},
+				"focus": {
+					"id": "util_camera_mode_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_mode_focus.tres"
+				},
+				"hover": {
+					"id": "util_camera_select_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_select_hover.tres"
+				},
+				"normal": {
+					"id": "util_camera_select_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_select_normal.tres"
+				},
+				"pressed": {
+					"id": "util_camera_select_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_camera_select_pressed.tres"
+				}
+			}
+		},
+		"UtilControlsButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_controls_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_controls_disabled.tres"
+				},
+				"focus": {
+					"id": "util_controls_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_controls_focus.tres"
+				},
+				"hover": {
+					"id": "util_controls_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_controls_hover.tres"
+				},
+				"normal": {
+					"id": "util_controls_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_controls_normal.tres"
+				},
+				"pressed": {
+					"id": "util_controls_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_controls_pressed.tres"
+				}
+			}
+		},
+		"UtilHudNavButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_hud_nav_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_hud_nav_disabled.tres"
+				},
+				"focus": {
+					"id": "util_hud_nav_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_hud_nav_focus.tres"
+				},
+				"hover": {
+					"id": "util_hud_nav_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_hud_nav_hover.tres"
+				},
+				"normal": {
+					"id": "util_hud_nav_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_hud_nav_normal.tres"
+				},
+				"pressed": {
+					"id": "util_hud_nav_active",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_hud_nav_active.tres"
+				}
+			}
+		},
+		"UtilSettingsButton": {
+			"styleboxes": {
+				"disabled": {
+					"id": "util_settings_disabled",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_settings_disabled.tres"
+				},
+				"focus": {
+					"id": "util_settings_focus",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_settings_focus.tres"
+				},
+				"hover": {
+					"id": "util_settings_hover",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_settings_hover.tres"
+				},
+				"normal": {
+					"id": "util_settings_normal",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_settings_normal.tres"
+				},
+				"pressed": {
+					"id": "util_settings_pressed",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/util_settings_pressed.tres"
+				}
+			}
 		}
 	},
 	"theme_variations": {
+		"ActionDivinerButton": "Button",
+		"ActionRollButton": "Button",
+		"ActionStatsButton": "Button",
 		"BackButton": "Button",
 		"BeginningStatsTabBar": "TabBar",
 		"ColorSelectionButton": "Button",
@@ -610,6 +872,12 @@
 		"Title2StarPanel": "Panel",
 		"Title3StarPanel": "Panel",
 		"ToggleGenderFemaleButton": "Button",
-		"ToggleGenderMaleButton": "Button"
+		"ToggleGenderMaleButton": "Button",
+		"UtilCameraMapButton": "Button",
+		"UtilCameraPlayerButton": "Button",
+		"UtilCameraSelectButton": "Button",
+		"UtilControlsButton": "Button",
+		"UtilHudNavButton": "Button",
+		"UtilSettingsButton": "Button"
 	}
 }
