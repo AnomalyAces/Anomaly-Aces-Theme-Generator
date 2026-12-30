@@ -473,6 +473,50 @@
 				}
 			}
 		},
+		"HudModalContainer": {
+			"styleboxes": {
+				"panel": {
+					"id": "hud_modal_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_modal_style.tres"
+				}
+			}
+		},
+		"HudPanelContainer": {
+			"styleboxes": {
+				"panel": {
+					"id": "hud_panel_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_panel_style.tres"
+				}
+			}
+		},
+		"HudTimerProgressBar": {
+			"styleboxes": {
+				"background": {
+					"id": "hud_timer_bg_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_timer_bg_style.tres"
+				},
+				"fill": {
+					"id": "hud_timer_fill_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_timer_fill_style.tres"
+				}
+			}
+		},
+		"HudTooltipContainer": {
+			"styleboxes": {
+				"panel": {
+					"id": "hud_tooltip_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_tooltip_style.tres"
+				}
+			}
+		},
+		"HudWarningToastContainer": {
+			"styleboxes": {
+				"panel": {
+					"id": "hud_warning_toast_style",
+					"value": "res://addons/anomalyAcesThemeGenerator/working/Themes/CoTO/ResourceFiles/hud_warning_toast_style.tres"
+				}
+			}
+		},
 		"IncreaseButton": {
 			"styleboxes": {
 				"disabled": {
@@ -862,6 +906,11 @@
 		"HSliderBGreen": "HSlider",
 		"HSliderBlue": "HSlider",
 		"HSliderRed": "HSlider",
+		"HudModalContainer": "PanelContainer",
+		"HudPanelContainer": "PanelContainer",
+		"HudTimerProgressBar": "ProgressBar",
+		"HudTooltipContainer": "PanelContainer",
+		"HudWarningToastContainer": "PanelContainer",
 		"IncreaseButton": "Button",
 		"InfoBackgroundPanelContainer": "PanelContainer",
 		"LineEditError": "LineEdit",
